@@ -285,6 +285,7 @@ export default function RootLayout({
         url: SITE_URL,
         logo: `${SITE_URL}/logo-mark.png`,
         email: COMPANY.email,
+        telephone: COMPANY.phone.display,
         description: COMPANY.summary,
         address: {
           "@type": "PostalAddress",

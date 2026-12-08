@@ -11,6 +11,7 @@ import {
   useHeroVariant,
 } from "@/app/lib/useHeroVariant";
 import EmailPlane from "./EmailPlane";
+import Link from "next/link";
 import { COMPANY } from "@/app/lib/company";
 import {
   useUnicornCanvasFade,
@@ -30,11 +31,11 @@ const CONTACT_ITEMS = [
   {
     // The office address. It wraps in a fixed measure and is justified
     // (see the <address> below), so no line breaks are written into it.
-    // Non-breaking spaces keep "3 Arbuthnot Road" and "Hong Kong Island"
-    // whole, so the lines fall as building / street and district / SAR.
+    // Non-breaking spaces keep "3 Arbuthnot Road" and "Hong Kong" whole, so
+    // the lines fall as building / street and district / city.
     value: COMPANY.address.full
       .replace("3 Arbuthnot Road", "3\u00a0Arbuthnot\u00a0Road")
-      .replace("Hong Kong Island", "Hong\u00a0Kong\u00a0Island"),
+      .replace("Hong Kong", "Hong\u00a0Kong"),
     flag: true,
   },
 ];
@@ -516,7 +517,8 @@ export default function ContactFooter() {
                   </span>
                 </a>
                 <span className="text-xs sm:text-sm text-foreground-subtle">
-                  A trading name of Zuhayr Media LTD.
+                  A trading name of {COMPANY.legalName}, incorporated in {COMPANY.incorporatedIn}.
+                  {COMPANY.registrationNumber ? ` Company no. ${COMPANY.registrationNumber}.` : ""}
                 </span>
               </div>
             </div>
@@ -531,6 +533,24 @@ export default function ContactFooter() {
                 two lines of legal text stacked under the credits, at the very
                 bottom edge of the screen. The wide tracking is the look, so it
                 comes back at sm and up where there is room for it. */}
+            {/* The legal links and the business's own support line (a payment
+                provider reads the site for both: Configuration Kits LEG-31).
+                Same quiet dress as the copyright under them; the number comes
+                from lib/company.ts and is written nowhere else. */}
+            <nav
+              aria-label="Legal"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase"
+            >
+              <Link href="/privacy" className="hover:text-title-red transition-colors">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-title-red transition-colors">
+                Terms
+              </Link>
+              <a href={COMPANY.phone.href} className="hover:text-title-red transition-colors">
+                {COMPANY.phone.display}
+              </a>
+            </nav>
             <span className="text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase">
               &copy; Zuhayr Creative. All rights reserved.
             </span>

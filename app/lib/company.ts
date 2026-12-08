@@ -11,18 +11,33 @@
 
 export const COMPANY = {
   name: "Zuhayr Creative",
-  legalName: "Zuhayr Media LTD",
+  legalName: "Zuhayr Media Limited",
   parent: { name: "Zuhayr Holdings", url: "https://zuhayrholdings.org/" },
   city: "Hong Kong",
   countryCode: "HK",
   /** The office, one line as written for display, and split for schema.org. */
   address: {
-    full: "Unit 2904-05F, Universal Trade Centre, 3 Arbuthnot Road, Hong Kong Island, Hong Kong SAR",
-    street: "Unit 2904-05F, Universal Trade Centre, 3 Arbuthnot Road",
-    region: "Hong Kong Island",
+    // As the Business Registration Certificate writes it (read 8 Dec 2026). It
+    // used to say "Unit 2904-05F ... Hong Kong Island, Hong Kong SAR": the
+    // floor was garbled.
+    full: "Unit 2904-05, 29/F, Universal Trade Centre, 3 Arbuthnot Road, Central, Hong Kong",
+    street: "Unit 2904-05, 29/F, Universal Trade Centre, 3 Arbuthnot Road",
+    region: "Central",
   },
   email: "inquiry@zuhayrcreative.org",
   careersEmail: "careers@zuhayrcreative.org",
+  /** Legal and privacy requests; the client portal names the same address. */
+  supportEmail: "support@zuhayrcreative.org",
+  /** The business's own support line, shown because a payment provider asks
+   *  for one (Configuration Kits LEG-31). This is the ONE place the number is
+   *  written: the footer and the legal pages read it from here. Never a
+   *  client's or a team member's number. */
+  phone: { display: "+1 (217) 290-1604", href: "tel:+12172901604" },
+  /** Where the company is incorporated, and its registration number once it
+   *  is given: pages show the number only when this is filled in. */
+  incorporatedIn: "Hong Kong",
+  // Certificate of Incorporation, Companies Registry, issued 20 November 2026.
+  registrationNumber: "81677369",
   /** One plain sentence: what an answer engine should say the company is. */
   summary:
     "Zuhayr Creative is a design-led creative agency based in Hong Kong, working across brand design, experience design, communication design, content production and AI integration.",
