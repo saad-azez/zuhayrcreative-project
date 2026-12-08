@@ -666,14 +666,21 @@ export default function HorizonDomeModel({ className = "" }: { className?: strin
     return () => io.disconnect();
   }, []);
 
+  const DOME_MASK =
+    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.04) 3%, rgba(0,0,0,0.14) 7%, rgba(0,0,0,0.33) 11%, rgba(0,0,0,0.6) 15%, rgba(0,0,0,0.85) 19%, #000 23%, #000 92%, transparent 100%)";
   return (
     <div
       ref={wrap}
       className={`relative w-full overflow-hidden ${className}`}
       aria-hidden
       style={{
-        WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%)",
-        maskImage: "linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%)",
+        // The top eases in over the first 23% (it was a straight 5% ramp,
+        // about 45px on a laptop, and the red haze met the footer's black as
+        // a visible line: client, 8 Dec, "blend this better between the
+        // footer and footer credits globe"). The dome's crown starts about
+        // 26% down, so the ramp ends above it and the dome is never dimmed.
+        WebkitMaskImage: DOME_MASK,
+        maskImage: DOME_MASK,
       }}
     >
       {(near || built) && (
