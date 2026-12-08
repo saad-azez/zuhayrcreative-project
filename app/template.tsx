@@ -15,15 +15,22 @@ import SiteFooter from "./components/SiteFooter";
 import GlitchReveal from "./components/GlitchReveal";
 import DebugPanelGate from "./components/DebugPanelGate";
 import AtelierWindow from "./components/AtelierWindow";
+import HeroFormIntro from "./components/HeroFormIntro";
 
 // The model draft (?hero=model) has its own intro; every other address keeps
 // the original. Read after hydration (the server cannot see the address).
 const noSubscribe = () => () => {};
 const isModelIntro = () => readHeroVariant() === "model";
 const serverIntro = () => false;
+// The forming intro: between this loader and the model hero, she builds herself from blocks
+// (components/HeroFormIntro). On by default with the model hero (client, 8 Dec, the blocks version he
+// picked on 4 Dec); ?intro=off leaves it out, ?intro=form and ?intro=blocks2 are the drafts.
+const isFormIntro = () =>
+  readHeroVariant() === "model" && new URLSearchParams(window.location.search).get("intro") !== "off";
 
 export default function Template({ children }: { children: React.ReactNode }) {
   const modelIntro = useSyncExternalStore(noSubscribe, isModelIntro, serverIntro);
+  const formIntro = useSyncExternalStore(noSubscribe, isFormIntro, serverIntro);
   const loadingRef = useRef<HTMLDivElement>(null);
   const navbarRef = useRef<{ triggerEntrance: () => void }>(null);
 
@@ -82,6 +89,10 @@ export default function Template({ children }: { children: React.ReactNode }) {
     // STARTS lifting, because the page has to be there for it to peel off. This
     // one fires once it is gone, for entrances that have to be watched from
     // their first frame rather than played out behind it — the hero headline.
+    // The forming intro (draft) is still playing over the hero: it says
+    // "uncovered" itself, when its last cell has let go.
+    const forming = (window as Window & { __formIntro?: { playing: boolean } }).__formIntro;
+    if (forming?.playing) return;
     (window as Window & { __appUncovered?: boolean }).__appUncovered = true;
     window.dispatchEvent(new Event("app:uncovered"));
   }, []);
@@ -120,6 +131,9 @@ export default function Template({ children }: { children: React.ReactNode }) {
 
       {/* The atelier window (model draft): idle, menu and exit-intent ways in. */}
       {modelIntro && <AtelierWindow />}
+
+      {/* She forms from blocks before the hero is there. */}
+      {formIntro && <HeroFormIntro />}
 
       {/* The words and numbers of every page arrive pixelated, as the
           paragraph section's do (GlitchReveal). */}
