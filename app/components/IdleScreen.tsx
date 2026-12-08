@@ -110,18 +110,28 @@ export default function IdleScreen() {
     // Arm (or re-arm) the idle cycle. Runs only while the tab is visible and
     // after at least one real interaction, so a reload the visitor walks away
     // from — or a backgrounded tab — never shows the idle screen.
+    // A work enlarged in Selected Work is being watched, not abandoned: its
+    // film runs with nobody touching anything. No warning and no idle screen
+    // while one is open; the cycle starts over each time it would have fired,
+    // and runs as usual once the work is closed.
+    const watching = () => !!document.querySelector(".wrail__lightbox");
+
     const arm = () => {
       clearAll();
       if (document.hidden || !hasInteractedRef.current) return;
       const idleMs = atelier ? IDLE_MS_MODEL : IDLE_MS;
-      preWarmTimer = window.setTimeout(() => setPreWarm(true), atelier ? PREWARM_MS_MODEL : PREWARM_MS);
+      preWarmTimer = window.setTimeout(() => {
+        if (!watching()) setPreWarm(true);
+      }, atelier ? PREWARM_MS_MODEL : PREWARM_MS);
       warnTimer = window.setTimeout(() => {
+        if (watching()) return arm();
         setWarnRemaining(WARN_S);
         tick = window.setInterval(() => {
           setWarnRemaining((s) => (s === null ? null : Math.max(1, s - 1)));
         }, 1000);
       }, idleMs - WARN_S * 1000);
       idleTimer = window.setTimeout(() => {
+        if (watching()) return arm();
         clearAll();
         setIdle(true);
       }, idleMs);

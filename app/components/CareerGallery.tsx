@@ -657,7 +657,7 @@ export default function CareerGallery() {
       {/* overflow-x-clip, not -hidden: hidden makes <main> a scroll container,
           and the section's sticky (touch screens) would stick to that instead
           of the page. */}
-      <main className="relative w-full max-w-full overflow-x-clip">
+      <main id="main" className="relative w-full max-w-full overflow-x-clip">
         <div
           ref={runwayRef}
           style={isTouch ? { height: `calc(100dvh + ${PANELS.length * TOUCH_SCREENS_PER_ROLE * 100}dvh)` } : undefined}

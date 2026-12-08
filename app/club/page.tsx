@@ -30,7 +30,7 @@ export const metadata: Metadata = pageMetadata({
  */
 export default function ClubPage() {
   return (
-    <main
+    <main id="main"
       className="relative flex min-h-svh w-full flex-col items-center justify-center gap-6 overflow-hidden px-6 text-center"
       style={{
         background:

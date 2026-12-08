@@ -41,10 +41,19 @@ const TOKENS: Record<string, ReactNode> = {
       {COMPANY.supportEmail}
     </a>
   ),
+  // Every support line, labelled by country, in company.ts's order.
   phone: (
-    <a href={COMPANY.phone.href} className={link}>
-      {COMPANY.phone.display}
-    </a>
+    <>
+      {COMPANY.phones.map((p, i) => (
+        <span key={p.code}>
+          {i > 0 ? ", " : ""}
+          {p.country}{" "}
+          <a href={p.href} className={link}>
+            {p.display}
+          </a>
+        </span>
+      ))}
+    </>
   ),
   privacy: (
     <Link href="/privacy" className={link}>

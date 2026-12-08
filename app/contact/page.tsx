@@ -52,7 +52,7 @@ export default function ContactPage() {
     <>
       <UnicornBackground />
 
-      <main className="relative w-full max-w-full min-h-screen overflow-x-hidden">
+      <main id="main" className="relative w-full max-w-full min-h-screen overflow-x-hidden">
         {/* Two-column layout — big left title hugging the left edge, contact
             form hugging the right edge. Edge padding matches the hero so the
             content runs to the margins instead of sitting in a centred box. */}

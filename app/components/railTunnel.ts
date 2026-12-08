@@ -48,17 +48,26 @@ import { isPhoneDevice } from "@/app/lib/device";
  * scrim) is otherwise sliced off at the clip seam, because the tail redraws
  * from the texture alone.
  */
-export type TunnelSource = HTMLImageElement | HTMLCanvasElement;
+/**
+ * A VIDEO is accepted too (the works strip's moving bars): its texture is the
+ * one kind that is re-read, and only when the video has presented a new frame
+ * (see `textureFor`). Everything else is still uploaded once and kept.
+ */
+export type TunnelSource = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
 
 const sourceSize = (s: TunnelSource): { w: number; h: number } =>
   s instanceof HTMLImageElement
     ? { w: s.naturalWidth, h: s.naturalHeight }
-    : { w: s.width, h: s.height };
+    : s instanceof HTMLVideoElement
+      ? { w: s.videoWidth, h: s.videoHeight }
+      : { w: s.width, h: s.height };
 
 const sourceReady = (s: TunnelSource): boolean =>
   s instanceof HTMLImageElement
     ? s.complete && s.naturalWidth > 0
-    : s.width > 0 && s.height > 0;
+    : s instanceof HTMLVideoElement
+      ? s.readyState >= 2 && s.videoWidth > 0
+      : s.width > 0 && s.height > 0;
 
 export interface TunnelSlat {
   /** Screen rect of the slat, css px, y-down. */
@@ -947,9 +956,45 @@ export function createRailTunnel(canvas: HTMLCanvasElement): RailTunnel | null {
   const texes = new WeakMap<TunnelSource, WebGLTexture>();
   // Every texture ever uploaded, so dispose() can free them all.
   const live = new Set<WebGLTexture>();
+  // A video's texture is re-read when, and only when, the video has presented
+  // a frame since the last upload: `requestVideoFrameCallback` raises the
+  // flag (it fires once per presented frame, 30 a second for these loops, not
+  // once per display frame), and the upload below lowers it. Without that
+  // callback the video's own clock is compared instead.
+  const fresh = new WeakMap<HTMLVideoElement, { dirty: boolean; at: number }>();
+  const watch = (v: HTMLVideoElement) => {
+    const f = { dirty: false, at: -1 };
+    fresh.set(v, f);
+    type Rvfc = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    const rv = v as Rvfc;
+    if (typeof rv.requestVideoFrameCallback === "function") {
+      const tick = () => {
+        f.dirty = true;
+        rv.requestVideoFrameCallback?.(tick);
+      };
+      rv.requestVideoFrameCallback(tick);
+    } else f.at = -2; // no callback: compare currentTime
+    return f;
+  };
   const textureFor = (img: TunnelSource) => {
     const cached = texes.get(img);
-    if (cached) return cached;
+    if (cached) {
+      if (img instanceof HTMLVideoElement) {
+        const f = fresh.get(img);
+        const due = f ? (f.at === -2 ? true : f.dirty) : false;
+        if (f && due && img.readyState >= 2) {
+          f.dirty = false;
+          gl.bindTexture(gl.TEXTURE_2D, cached);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+          try {
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          } catch {
+            // keep the last good frame
+          }
+        }
+      }
+      return cached;
+    }
     if (!sourceReady(img)) return null;
     const t = gl.createTexture();
     if (!t) return null;
@@ -988,6 +1033,7 @@ export function createRailTunnel(canvas: HTMLCanvasElement): RailTunnel | null {
     }
     texes.set(img, t);
     live.add(t);
+    if (img instanceof HTMLVideoElement) watch(img);
     return t;
   };
 

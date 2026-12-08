@@ -28,11 +28,16 @@ export const COMPANY = {
   careersEmail: "careers@zuhayrcreative.org",
   /** Legal and privacy requests; the client portal names the same address. */
   supportEmail: "support@zuhayrcreative.org",
-  /** The business's own support line, shown because a payment provider asks
-   *  for one (Configuration Kits LEG-31). This is the ONE place the number is
-   *  written: the footer and the legal pages read it from here. Never a
-   *  client's or a team member's number. */
-  phone: { display: "+1 (217) 290-1604", href: "tel:+12172901604" },
+  /** The business's own support lines, shown because a payment provider asks
+   *  for one (Configuration Kits LEG-31). This is the ONE place the numbers
+   *  are written: the footer, the legal pages and the structured data read
+   *  them from here. Never a client's or a team member's number. US first,
+   *  then Canada (Zuhayr, 8 Dec 2026: "US - (US number) Canada - (Canada
+   *  number)"). No Hong Kong line on the public site: his ruling, same day. */
+  phones: [
+    { country: "US", code: "US", display: "+1 (845) 660-6199", href: "tel:+18456606199" },
+    { country: "Canada", code: "CA", display: "+1 (778) 696-2070", href: "tel:+17786962070" },
+  ],
   /** Where the company is incorporated, and its registration number once it
    *  is given: pages show the number only when this is filled in. */
   incorporatedIn: "Hong Kong",

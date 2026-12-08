@@ -10,7 +10,7 @@ export const metadata = {
  */
 export default function NotFound() {
   return (
-    <main
+    <main id="main"
       className="relative flex min-h-svh w-full flex-col items-center justify-center gap-6 overflow-hidden px-6 text-center"
       style={{
         background:

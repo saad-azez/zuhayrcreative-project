@@ -306,12 +306,18 @@
    Everything else about the plates (height, hover grow, caption, clip seam,
    flare handoff) is untouched — the seam and the GL tails re-measure the
    plate every frame, so the new width costs them nothing. */
+/* SIX bars now, not eight (client, 8 Dec: drop two empty bars and resize the
+   rest "to make use of the new space and width"). Bar and gutter both grow by
+   8/6, so one set of six spans exactly what the eight did (81.2vw) and the
+   bar-to-gutter rhythm is unchanged: 9vw -> 12vw, 1.15vw -> 1.53vw. The two
+   narrow tiers below keep their widths: there the set never fitted in view,
+   so removing bars opened no space. */
 .wstrip .cstrip__track {
-  gap: 1.15vw; /* the reference's gutter, proportional like its bars */
+  gap: 1.53vw; /* the reference's gutter x 8/6, proportional like its bars */
 }
 
 .wstrip .cstrip__plate {
-  width: 9vw; /* ≈9.9 in view, the reference's count */
+  width: 12vw; /* 9vw x 8/6: ≈7.4 in view */
   /* 86%, overriding the case strip's 62%. The 62% existed so the flare's
      1.6x bow could finish INSIDE the stage — but the reference does not do
      that: its bars stand ~90% of the frame and the warped edge bars run off
@@ -323,11 +329,14 @@
 
 @media (max-width: 1199px) {
   .wstrip .cstrip__plate {
-    width: 10.4vw; /* ≈8.6 in view */
+    width: 13.87vw; /* 10.4vw x 8/6: ≈6.5 in view */
   }
 }
 
 @media (max-width: 980px) {
+  .wstrip .cstrip__track {
+    gap: 1.15vw; /* the narrow tiers keep the original gutter */
+  }
   .wstrip .cstrip__plate {
     width: 17.3vw; /* ≈5.4 in view */
   }

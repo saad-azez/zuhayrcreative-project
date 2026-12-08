@@ -25,7 +25,7 @@ const SECTIONS: LegalSection[] = [
     title: "1. Who we are",
     paras: [
       `1.1 ${COMPANY.name} is a trading name of ${LEGAL.who} ("${COMPANY.name}", "we", "us", "our").`,
-      `1.2 You can reach us at [[support]] or on [[phone]].`,
+      `1.2 You can reach us at [[support]] or by phone: [[phone]].`,
     ],
   },
   {

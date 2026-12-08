@@ -387,6 +387,29 @@ export default function ContactFooter() {
                       </address>
                     )}
                   </div>
+                  {/* The support lines, under the email: one per line, the
+                      country before the number (Zuhayr, 8 Dec 2026). Outside
+                      the plane's box, so its circuit round the email stays
+                      as it was: they start below the plane's lowest pass
+                      (globals.css .email-plane: 54px under the text, 46px
+                      on a phone). Numbers come from lib/company.ts only. */}
+                  {item.href ? (
+                    <ul className="mt-14 flex flex-col gap-2 text-[0.8125rem] sm:text-sm text-foreground">
+                      {COMPANY.phones.map((p) => (
+                        <li key={p.code} className="flex items-baseline gap-3">
+                          <span className="w-[4.5rem] text-xs tracking-[0.18em] uppercase text-foreground-muted">
+                            {p.country}
+                          </span>
+                          <a
+                            href={p.href}
+                            className="tabular-nums transition-colors duration-300 hover:text-title-red"
+                          >
+                            {p.display}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               );
             })}
@@ -517,8 +540,10 @@ export default function ContactFooter() {
                   </span>
                 </a>
                 <span className="text-xs sm:text-sm text-foreground-subtle">
+                  {/* The company number lives in /terms 1.1 (the payment
+                      provider's rule is met there); Zuhayr had it taken out
+                      of the footer, 8 Dec 2026. */}
                   A trading name of {COMPANY.legalName}, incorporated in {COMPANY.incorporatedIn}.
-                  {COMPANY.registrationNumber ? ` Company no. ${COMPANY.registrationNumber}.` : ""}
                 </span>
               </div>
             </div>
@@ -533,10 +558,9 @@ export default function ContactFooter() {
                 two lines of legal text stacked under the credits, at the very
                 bottom edge of the screen. The wide tracking is the look, so it
                 comes back at sm and up where there is room for it. */}
-            {/* The legal links and the business's own support line (a payment
-                provider reads the site for both: Configuration Kits LEG-31).
-                Same quiet dress as the copyright under them; the number comes
-                from lib/company.ts and is written nowhere else. */}
+            {/* The legal links (a payment provider reads the site for them:
+                Configuration Kits LEG-31). Same quiet dress as the copyright
+                under them. The support lines sit under the email above. */}
             <nav
               aria-label="Legal"
               className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase"
@@ -547,9 +571,6 @@ export default function ContactFooter() {
               <Link href="/terms" className="hover:text-title-red transition-colors">
                 Terms
               </Link>
-              <a href={COMPANY.phone.href} className="hover:text-title-red transition-colors">
-                {COMPANY.phone.display}
-              </a>
             </nav>
             <span className="text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase">
               &copy; Zuhayr Creative. All rights reserved.
