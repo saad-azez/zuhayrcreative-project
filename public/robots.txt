@@ -1,10 +1,33 @@
 # https://www.robotstxt.org/robotstxt.html
-User-agent: *
-Allow: /
-
+# Each crawler is named on purpose (Configuration Kits, AEO/GEO Kit AEO-01; the
+# choices are recorded in KITS.md). A crawler that matches its own group ignores
+# the * group, so every group repeats the /api/ rule.
+#
 # /_next/ must stay crawlable: it holds the JavaScript and CSS that search
 # engines download to render the pages. Blocking it (as this file once did)
 # leaves Google looking at a page it cannot draw.
+
+# Search and citation crawlers: allowed, so the studio can be found and cited
+# (Google, Bing and Copilot, ChatGPT search, Claude, Perplexity, Apple), plus the
+# fetchers that open a page because a person asked for it.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+
+# AI training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended,
+# CCBot): the owner's choice is still open (KITS.md, AEO-01). Until it is made
+# they fall under the general rule below, as before.
+
+User-agent: *
+Allow: /
 Disallow: /api/
 
 Sitemap: https://www.zuhayrcreative.org/sitemap.xml

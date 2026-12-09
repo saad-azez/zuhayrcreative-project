@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import { useDeviceDetect } from "@/app/animations/hooks/useDeviceDetect";
 import { useSceneLease } from "@/app/animations/hooks/useNearViewport";
 import { releaseCanvasContext } from "@/app/lib/webglContexts";
@@ -20,12 +21,22 @@ import {
   type PixelCaptionHover,
 } from "./pixelCaptionHover";
 import { useImageTrail, TRAIL_HIDDEN_CLIP } from "@/app/animations/useImageTrail";
+import { WORKS_MEDIA_READY, worksMedia } from "@/app/lib/worksMedia";
 import "@/app/styles/case-strip.css";
 import "@/app/styles/works-strip.css";
 // Only for the lightbox (.wrail__lightbox*) — the enlarged click-to-open view
 // this section kept when the rail itself went. Everything else in the file
 // targets .wrail DOM that no longer exists on the page, so it is inert.
 import "@/app/styles/works-rail.css";
+
+// The live work ("Point Studies"): three.js and its shader are fetched only
+// when its bar is opened, never with the page.
+const PointsPiece = dynamic(() => import("./points/PointsPiece"), {
+  ssr: false,
+});
+// A work shown as a film (pilot: the Portfolio). Its clips load only when the
+// bar is opened.
+const WorkFilm = dynamic(() => import("./film/WorkFilm"), { ssr: false });
 
 /**
  * The work section: the case strip's layout and motion (see CaseStrip.tsx —
@@ -48,6 +59,36 @@ interface Project {
   name: string;
   service: string;
   year: string;
+  /**
+   * A work that RUNS in the enlarged view instead of being a still. `src` is
+   * then its poster: what the bar shows, and what the image trail flies in
+   * and out. "points" = the point cloud (components/points/PointsPiece).
+   * "film" = a short film of the work (components/film/WorkFilm): `film` are
+   * its shots.
+   */
+  live?: "points" | "film";
+  film?: { src: string; label: string }[];
+  /** Films only: one steady scroll of the site per screen size, and how the
+   *  site is listed in search. With these the enlarged view gains its tiles. */
+  views?: { desktop: string; tablet: string; phone: string };
+  /** The heights the film and each scroll were built in (WorkFilm picks one
+   *  by screen): `cut-1.mp4` is then `cut-1-1080.mp4` and so on. */
+  sizes?: { film: number[]; desktop: number[]; tablet: number[]; phone: number[] };
+  listing?: { site?: string; title: string; description: string };
+  /** Films only: the tiles stand beside the plate, on this side, instead of
+   *  under it (see WorkFilm `rail`). */
+  rail?: "left" | "right";
+  /**
+   * A short loop that plays IN the bar, before it is opened (the moving-bars
+   * variant, `?bars=film`): `/works/x/bar.mp4` lives as `bar-900.mp4` and
+   * `bar-1800.mp4` (2:3, the same crop as the poster, which is its first
+   * frame). Design: zuhayrcreative-specs/MOVING-BARS.md.
+   */
+  bar?: string;
+  /** One quiet line under the name in the enlarged view (films only). */
+  line?: string;
+  /** Where the work lives; the enlarged view links out to it. */
+  href?: string;
 }
 
 /**
@@ -80,16 +121,221 @@ const STRIP_BOW = 0.2;
 const PARALLAX = 0.17;
 const OVERSCAN = 1.4;
 
+// Every film and scroll is built from 2x/3x captures in these heights.
+const FILM_SIZES = { film: [1080, 1440, 2160], desktop: [1080, 1440, 2160], tablet: [1482, 2224], phone: [1688, 2532] };
+
 const PROJECTS: Project[] = [
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
-  { src: "/works/coming-soon.svg", name: "", service: "", year: "" },
+  // Shanta Holdings (8 Dec) takes the bar Point Studies held (Zuhayr: "replace
+  // the gather point study one"). The live 3D Forum towers are the centre of
+  // its film; the site is marked noindex, so there is no search listing.
+  {
+    src: "/works/shanta/poster.jpg",
+    name: "Shanta Holdings",
+    bar: "/works/shanta/bar.mp4",
+    service: "",
+    year: "",
+    live: "film",
+    line: "The Forum towers, live in 3D, from sunset to nightfall.",
+    href: "https://shanta.zuhayrcreative.org",
+    film: [
+      { src: "/works/shanta/cut-1.mp4", label: "Arrival" },
+      { src: "/works/shanta/cut-2.mp4", label: "The flight" },
+      { src: "/works/shanta/cut-3.mp4", label: "Setting standards" },
+      { src: "/works/shanta/cut-4.mp4", label: "The climb" },
+      { src: "/works/shanta/cut-5.mp4", label: "Forum" },
+      { src: "/works/shanta/cut-6.mp4", label: "Nightfall" },
+    ],
+    views: {
+      desktop: "/works/shanta/scroll-desktop.mp4",
+      tablet: "/works/shanta/scroll-tablet.mp4",
+      phone: "/works/shanta/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    // No search listing (noindex): instead its tiles stand down the RIGHT of
+    // the plate, and The Pit's down the left, so the works do not all share
+    // one layout (Zuhayr, 8 Dec).
+    rail: "right",
+  },
+  // Six bars (Zuhayr, 8 Dec): no empty ones and no Point Studies. Shanta
+  // Holdings above and The Pit Barbershop at the end took those two slots.
+  // Kofé: the ring menu's pours are the centre of its film (Zuhayr, 7 Dec).
+  {
+    src: "/works/kofe/poster.jpg",
+    bar: "/works/kofe/bar.mp4",
+    name: "Kofé",
+    service: "",
+    year: "",
+    live: "film",
+    line: "Good coffee takes its time.",
+    href: "https://coffee.zuhayrcreative.org",
+    film: [
+      { src: "/works/kofe/cut-1.mp4", label: "Arrival" },
+      { src: "/works/kofe/cut-2.mp4", label: "The menu" },
+      { src: "/works/kofe/cut-3.mp4", label: "One bean" },
+      { src: "/works/kofe/cut-4.mp4", label: "All day" },
+      { src: "/works/kofe/cut-5.mp4", label: "Order ahead" },
+      { src: "/works/kofe/cut-6.mp4", label: "Find us" },
+    ],
+    views: {
+      desktop: "/works/kofe/scroll-desktop.mp4",
+      tablet: "/works/kofe/scroll-tablet.mp4",
+      phone: "/works/kofe/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    listing: {
+      site: "coffee.zuhayrcreative.org",
+      title: "Kofé. | Specialty Coffee House",
+      description:
+        "A specialty coffee house. Single-origin beans, roasted slowly in small batches and poured fresh all day.",
+    },
+  },
+  // Pilot: the Portfolio, on the centre bar, shown as a film of the site
+  // itself. No year and no service label, on purpose.
+  {
+    src: "/works/portfolio/poster.jpg",
+    bar: "/works/portfolio/bar.mp4",
+    name: "Portfolio",
+    service: "",
+    year: "",
+    live: "film",
+    line: "Photo and video for brands, planned like design.",
+    href: "https://portfolio.zuhayrcreative.org",
+    // The web experience is the work as much as the shoots are, so the film
+    // is the site's own motion: captured frame by frame and cut as shots.
+    // Only the website is on screen: no pointer, nobody scrolling, no
+    // devices (Zuhayr, 7 Dec).
+    film: [
+      { src: "/works/portfolio/cut-1.mp4", label: "Arrival" },
+      { src: "/works/portfolio/cut-2.mp4", label: "Selected work" },
+      { src: "/works/portfolio/cut-3.mp4", label: "Archive" },
+      { src: "/works/portfolio/cut-4.mp4", label: "Menu" },
+      { src: "/works/portfolio/cut-5.mp4", label: "Three views" },
+      { src: "/works/portfolio/cut-6.mp4", label: "A project" },
+    ],
+    // The whole home page at each size: one steady scroll, top to bottom, set
+    // from code (no pointer, nobody scrolling).
+    views: {
+      desktop: "/works/portfolio/scroll-desktop.mp4",
+      tablet: "/works/portfolio/scroll-tablet.mp4",
+      phone: "/works/portfolio/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    // The site's own title and description, as read from the live page.
+    listing: {
+      site: "portfolio.zuhayrcreative.org",
+      title: "Zuhayr Creative · Photo shoots & video production",
+      description:
+        "Zuhayr Creative, Hong Kong: photo shoots and video production for brands, from the brief to the final cut.",
+    },
+  },
+  // 3D Energy: the splash, the line-up and the pours.
+  {
+    src: "/works/energy/poster.jpg",
+    bar: "/works/energy/bar.mp4",
+    name: "3D Energy",
+    service: "",
+    year: "",
+    live: "film",
+    line: "Energy evolved.",
+    href: "https://3denergy.zuhayrcreative.org",
+    film: [
+      { src: "/works/energy/cut-1.mp4", label: "Arrival" },
+      { src: "/works/energy/cut-2.mp4", label: "The line-up" },
+      { src: "/works/energy/cut-3.mp4", label: "The pour" },
+      { src: "/works/energy/cut-4.mp4", label: "Nine flavours" },
+      { src: "/works/energy/cut-5.mp4", label: "What's inside" },
+      { src: "/works/energy/cut-6.mp4", label: "Find it" },
+    ],
+    views: {
+      desktop: "/works/energy/scroll-desktop.mp4",
+      tablet: "/works/energy/scroll-tablet.mp4",
+      phone: "/works/energy/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    listing: {
+      site: "3denergy.zuhayrcreative.org",
+      title: "3D Energy | Energy Evolved",
+      description:
+        "Nine flavours of 3D Energy: 200mg caffeine, zero sugar, no artificial dyes. Pick a can, find it near you.",
+    },
+  },
+  // The movie theatre: the 3D hall and the view from the seat are the centre of its film (Zuhayr, 7 Dec).
+  {
+    src: "/works/cinema/poster.jpg",
+    bar: "/works/cinema/bar.mp4",
+    name: "Blockbuster Cinemas",
+    service: "",
+    year: "",
+    live: "film",
+    line: "See your seat before you buy it.",
+    href: "https://blockbustercinemas.zuhayrcreative.org",
+    film: [
+      { src: "/works/cinema/cut-1.mp4", label: "Arrival" },
+      { src: "/works/cinema/cut-2.mp4", label: "Now showing" },
+      { src: "/works/cinema/cut-3.mp4", label: "The flight" },
+      { src: "/works/cinema/cut-4.mp4", label: "Five halls" },
+      { src: "/works/cinema/cut-5.mp4", label: "Your seat" },
+      { src: "/works/cinema/cut-6.mp4", label: "Club Royalé" },
+    ],
+    views: {
+      desktop: "/works/cinema/scroll-desktop.mp4",
+      tablet: "/works/cinema/scroll-tablet.mp4",
+      phone: "/works/cinema/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    listing: {
+      site: "blockbustercinemas.zuhayrcreative.org",
+      title: "Blockbuster Cinemas · Jamuna Future Park, Dhaka",
+      description:
+        "Showtimes and tickets for Blockbuster Cinemas at Jamuna Future Park, Dhaka. Pick your seat in a live 3D model of the hall and see the screen from where you will sit.",
+    },
+  },
+  // The Pit Barbershop (8 Dec): live at thepit.zuhayrcreative.org since that
+  // evening, unindexed like Shanta.
+  {
+    src: "/works/pit/poster.jpg",
+    name: "The Pit Barbershop",
+    bar: "/works/pit/bar.mp4",
+    service: "",
+    year: "",
+    live: "film",
+    line: "Every cut's a pit stop.",
+    href: "https://thepit.zuhayrcreative.org",
+    // No cut film (Zuhayr, 8 Dec: "get rid of film and just show the desktop
+    // scroll as default since its a simple scroll based site").
+    film: [],
+    views: {
+      desktop: "/works/pit/scroll-desktop.mp4",
+      tablet: "/works/pit/scroll-tablet.mp4",
+      phone: "/works/pit/scroll-phone.mp4",
+    },
+    sizes: FILM_SIZES,
+    // No search listing (noindex): its tiles stand down the LEFT, and
+    // its name sits bottom RIGHT, opposite them. With no film it opens on
+    // the desktop scroll (a side-by-side desktop + phone view was tried and
+    // dropped the same evening: Zuhayr, "i dont like this both thing").
+    rail: "left",
+  },
 ];
+
+// The videos live on the media host (lib/worksMedia.ts): their paths are
+// rewritten once, here, so everything below reads the final address. Until a
+// host is set on a production build, a work opens as a still (no film).
+for (const p of PROJECTS) {
+  p.film?.forEach((shot) => (shot.src = worksMedia(shot.src)));
+  if (p.views) {
+    p.views = {
+      desktop: worksMedia(p.views.desktop),
+      tablet: worksMedia(p.views.tablet),
+      phone: worksMedia(p.views.phone),
+    };
+  }
+  if (p.bar) p.bar = worksMedia(p.bar);
+  if (!WORKS_MEDIA_READY && p.live === "film") {
+    p.live = undefined;
+    p.bar = undefined;
+  }
+}
 
 export default function WorksStrip() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -131,6 +377,9 @@ export default function WorksStrip() {
   const lightboxCapRef = useRef<HTMLDivElement>(null);
   const { isTouch, prefersReducedMotion } = useDeviceDetect();
   const [selected, setSelected] = useState<number | null>(null);
+  // A live work fades out ahead of the trail that flies its poster home.
+  const [leaving, setLeaving] = useState(false);
+  const live = selected !== null ? PROJECTS[selected].live : undefined;
 
   // The drive runs once and never re-subscribes, but `isTouch` only becomes
   // true after mount (useDeviceDetect starts on SSR defaults). A ref carries
@@ -179,7 +428,8 @@ export default function WorksStrip() {
     [isTouch, prefersReducedMotion],
   );
 
-  useSplashHover(lightboxRef, selected !== null, true);
+  // Not on a live work: its poster lies under the piece, never hovered.
+  useSplashHover(lightboxRef, selected !== null && !live, true);
 
   // ── Enlarged view — copied from the rail, unchanged ──────────────────
 
@@ -220,16 +470,29 @@ export default function WorksStrip() {
       setSelected(null);
       return;
     }
-    trail.exit(
-      img,
-      PROJECTS[selected].src,
-      () => setSelected(null),
-      // Resume the drift only once the last clone has landed on the plate.
-      () => {
-        frozenRef.current = false;
-      },
-    );
-  }, [selected, prefersReducedMotion, trail]);
+    const fly = () =>
+      trail.exit(
+        img,
+        PROJECTS[selected].src,
+        () => {
+          setLeaving(false);
+          setSelected(null);
+        },
+        // Resume the drift only once the last clone has landed on the plate.
+        () => {
+          frozenRef.current = false;
+        },
+      );
+    if (PROJECTS[selected].live) {
+      // The piece covers the poster the trail is about to fly: let it fade
+      // off first (its stylesheet's 0.26s), then go.
+      if (leaving) return;
+      setLeaving(true);
+      window.setTimeout(fly, 280);
+    } else {
+      fly();
+    }
+  }, [selected, prefersReducedMotion, trail, leaving]);
 
   useEffect(() => {
     if (selected === null) return;
@@ -339,6 +602,40 @@ export default function WorksStrip() {
      */
     /** The frozen strip's frame has been drawn and is being held. */
     let drawnStill = false;
+
+    // ── Moving bars (a variant, only with `?bars=film` in the address) ──
+    // One hidden <video> per PROJECT (its three copies share it, as they
+    // share a bake), handed to the tunnel in place of the bake once it has a
+    // frame. Only with the glass running and on a desktop-width screen:
+    // reduced motion, no WebGL and phones keep the still. A video plays only
+    // while one of its bars is on screen, the strip is running and no work
+    // is open; the tunnel re-reads it only when it shows a new frame.
+    const barVideos: (HTMLVideoElement | null)[] = new Array(PROJECTS.length).fill(null);
+    const barSeen = new Uint8Array(PROJECTS.length);
+    const movingBars =
+      !!tunnel &&
+      new URLSearchParams(window.location.search).get("bars") === "film" &&
+      !window.matchMedia("(max-width: 767px)").matches;
+    if (movingBars) {
+      // The bar is 86% of the stage tall; the loop comes in two heights.
+      const need = stage.clientHeight * 0.86 * (window.devicePixelRatio || 1);
+      PROJECTS.forEach((p, k) => {
+        if (!p.bar) return;
+        const v = document.createElement("video");
+        // From the media host: the tunnel uploads its frames to WebGL, which
+        // a cross-origin video may only do when it was fetched with CORS.
+        v.crossOrigin = "anonymous";
+        v.muted = true;
+        v.loop = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = p.bar.replace(/\.mp4$/, need > 990 ? "-1800.mp4" : "-900.mp4");
+        barVideos[k] = v;
+      });
+    }
+    const pauseBars = () => {
+      for (const v of barVideos) if (v && !v.paused) v.pause();
+    };
     const swapTexture = (
       slot: (HTMLCanvasElement | null)[],
       i: number,
@@ -999,6 +1296,9 @@ export default function WorksStrip() {
         return;
       }
       drawnStill = still;
+      // A work is open and the strip is about to hold its frame: the loops stop with it.
+      if (still && movingBars) pauseBars();
+      if (movingBars) barSeen.fill(0);
 
       // The program is linked lazily; if it failed, fall back to exactly
       // what a missing tunnel shows — the plain DOM pictures, no glass.
@@ -1220,6 +1520,11 @@ export default function WorksStrip() {
           // a bar-sized canvas is far cheaper than the alternative, which was
           // uploading and mipmapping the full-size photograph in this frame.
           if (!picBakes[k]) bakePicture(k);
+          // The loop, once it has a frame to show; until then (and always
+          // without the variant) the bake.
+          const bv = barVideos[k];
+          if (bv) barSeen[k] = 1;
+          const moving = bv && bv.readyState >= 2 && bv.videoWidth > 0 ? bv : null;
           glPlates.push({
             // Untransformed layout geometry on BOTH axes. The track fills
             // the stage and is translated by -offset, so offsetLeft/offsetTop
@@ -1238,7 +1543,7 @@ export default function WorksStrip() {
             // parallax — the bake's box is OVERSCAN bars wide and the bar's
             // left edge sits (OVERSCAN-1)/2 bars in, less the shift. Falls
             // back to the bare image until the bake lands.
-            img: picBakes[k] ?? img,
+            img: moving ?? picBakes[k] ?? img,
             pic: { u0: (OVERSCAN - 1) / 2 - px / wUn, su: 1 / OVERSCAN },
             // The caption on the face, taking over from the DOM's past the
             // clip line, so the type travels through the flare with the bar.
@@ -1255,6 +1560,18 @@ export default function WorksStrip() {
             vignette: swell[i],
             glass: true,
           });
+        }
+        // A loop runs only while one of its bars is on screen (and never
+        // while a work is open): play and pause are called on the change,
+        // not every frame.
+        if (movingBars) {
+          for (let k = 0; k < barVideos.length; k++) {
+            const v = barVideos[k];
+            if (!v) continue;
+            if (barSeen[k] && !still) {
+              if (v.paused) v.play().catch(() => {});
+            } else if (!v.paused) v.pause();
+          }
         }
         tunnel.render(
           glPlates,
@@ -1311,6 +1628,7 @@ export default function WorksStrip() {
         // while it was in view.
         const entry = entries[entries.length - 1];
         running = entry.isIntersecting;
+        if (!running) pauseBars();
         if (running && !raf) {
           last = performance.now();
           raf = requestAnimationFrame(frame);
@@ -1323,6 +1641,12 @@ export default function WorksStrip() {
     return () => {
       running = false;
       disposed = true;
+      for (const v of barVideos) {
+        if (!v) continue;
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
       if (pumpRaf) cancelAnimationFrame(pumpRaf);
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
@@ -1426,7 +1750,7 @@ export default function WorksStrip() {
         createPortal(
           <div
             ref={lightboxRef}
-            className="wrail__lightbox"
+            className={`wrail__lightbox${live === "points" ? " wrail__lightbox--points" : ""}${live === "film" ? " wrail__lightbox--film" : ""}${live === "film" && PROJECTS[selected].rail === "left" ? " wrail__lightbox--cap-right" : ""}`}
             data-lenis-prevent
             role="dialog"
             aria-modal="true"
@@ -1457,6 +1781,25 @@ export default function WorksStrip() {
                   : { clipPath: TRAIL_HIDDEN_CLIP }
               }
             />
+            {live === "film" && PROJECTS[selected].film && (
+              <WorkFilm
+                shots={PROJECTS[selected].film}
+                views={PROJECTS[selected].views}
+                sizes={PROJECTS[selected].sizes}
+                listing={PROJECTS[selected].listing}
+                rail={PROJECTS[selected].rail}
+                href={PROJECTS[selected].href}
+                leaving={leaving}
+                reducedMotion={prefersReducedMotion}
+              />
+            )}
+            {live === "points" && (
+              <PointsPiece
+                leaving={leaving}
+                reducedMotion={prefersReducedMotion}
+                startDelay={prefersReducedMotion ? 0 : 900}
+              />
+            )}
             <div ref={lightboxCapRef} className="wrail__lightbox-cap">
               <span className="wrail__lightbox-year">
                 {PROJECTS[selected].year}
@@ -1465,7 +1808,7 @@ export default function WorksStrip() {
                 {PROJECTS[selected].name}
               </h3>
               <span className="wrail__foot-service">
-                {PROJECTS[selected].service}
+                {PROJECTS[selected].line ?? PROJECTS[selected].service}
               </span>
             </div>
           </div>,

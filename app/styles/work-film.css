@@ -1,0 +1,548 @@
+/* A work shown as a film (components/film/WorkFilm.tsx). It lies over the whole
+   enlarged view, as Point Studies does: the poster the image trail flew in is
+   underneath, and is what the trail flies back out. */
+
+.wfilm {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  /* No fill of its own: the enlarged view's frosted, see-through backdrop is
+     the ground, as it is behind every other work. */
+  animation: wfilm-in 0.6s ease 0.75s both;
+  transition: opacity 0.26s ease;
+}
+.wfilm.is-leaving {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes wfilm-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The poster the trail flew in sits under the plate and is taller than it, so
+   it steps back as the film arrives, and returns for the trail to fly out. */
+.wrail__lightbox--film:has(.wfilm:not(.is-leaving)) .wrail__lightbox-img {
+  animation: wfilm-poster-out 0.5s ease 0.8s forwards;
+}
+.wrail__lightbox--film:has(.wfilm.is-leaving) .wrail__lightbox-img {
+  animation: wfilm-poster-in 0.26s ease both;
+}
+@keyframes wfilm-poster-out {
+  to { opacity: 0; }
+}
+@keyframes wfilm-poster-in {
+  from { opacity: 0; }
+}
+
+/* The plate: 16:9, as large as the screen allows with room left under it for
+   the caption and the ticks. A hairline, no radius, no device round it. */
+.wfilm__plate {
+  position: relative;
+  width: min(88vw, calc((100vh - 23vh) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6vh;
+  background: #000;
+  outline: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+.wfilm__shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.wfilm__shot.is-on {
+  opacity: 1;
+}
+
+/* ── The bento: the plate, and a row of tiles under it ──
+   The plate is a true 16:9 sized from whichever of the window's width or
+   height runs out first, so the desktop page is never cropped. Under it: Film
+   (the default), then the page at each screen size, then its search listing.
+   The band below the stage is left for the name, the way out and the ticks. */
+.wfilm__stage {
+  display: grid;
+  justify-items: center;
+}
+.wfilm--bento .wfilm__stage {
+  --row: clamp(84px, 13vh, 132px);
+  --gap: clamp(8px, 0.8vw, 14px);
+  --band: clamp(6.2rem, 15vh, 8.5rem);
+  --top: clamp(1.5rem, 4vh, 3rem);
+  width: min(calc(100vw - 12rem), calc((100vh - var(--top) - var(--row) - var(--gap) - var(--band)) * 16 / 9));
+  gap: var(--gap);
+  margin: var(--top) 0 var(--band);
+}
+.wfilm--bento .wfilm__plate {
+  width: 100%;
+  margin-bottom: 0;
+}
+/* A size's scroll: the bare page at its true shape, a hairline round it. */
+.wfilm__view {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.wfilm:not([data-mode="film"]) .wfilm__shot {
+  opacity: 0;
+}
+.wfilm:not([data-mode="film"]) .wfilm__view {
+  opacity: 1;
+}
+.wfilm[data-mode="tablet"] .wfilm__view,
+.wfilm[data-mode="phone"] .wfilm__view {
+  width: auto;
+  height: 94%;
+  outline: 1px solid rgba(255, 255, 255, 0.14);
+}
+.wfilm[data-mode="tablet"] .wfilm__view {
+  aspect-ratio: 1112 / 1482;
+}
+.wfilm[data-mode="phone"] .wfilm__view {
+  aspect-ratio: 780 / 1688;
+}
+/* Round a narrow page the plate is glass, not a black slab. */
+.wfilm[data-mode="tablet"] .wfilm__plate,
+.wfilm[data-mode="phone"] .wfilm__plate {
+  background: rgba(0, 0, 0, 0.32);
+}
+/* The ticks belong to the film. */
+.wfilm:not([data-mode="film"]) .wfilm__foot {
+  visibility: hidden;
+}
+
+.wfilm__row {
+  width: 100%;
+  height: var(--row);
+  display: grid;
+  grid-template-columns: repeat(4, var(--row)) minmax(0, 1fr);
+  gap: var(--gap);
+}
+/* A work with no cut film has three tiles, not four: the listing takes the rest. */
+.wfilm--nofilm .wfilm__row {
+  grid-template-columns: repeat(3, var(--row)) minmax(0, 1fr);
+}
+.wfilm__pick,
+.wfilm__listing {
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+}
+.wfilm__pick {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(0.4rem, 1.1vh, 0.8rem);
+  padding: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.wfilm__pick svg {
+  width: clamp(28px, 40%, 52px);
+  aspect-ratio: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wfilm__pick svg * {
+  vector-effect: non-scaling-stroke;
+}
+.wfilm__pick:hover {
+  color: #fff;
+}
+.wfilm__pick[aria-pressed="true"] {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 -2px 0 #dc143c;
+}
+.wfilm__pick:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+.wfilm__listing {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: clamp(0.7rem, 1.1vw, 1.1rem);
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.wfilm__listing-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.wfilm__listing-site {
+  display: block;
+  font-size: 0.62rem;
+}
+.wfilm__listing strong {
+  display: block;
+  margin: 0.15rem 0;
+  font-weight: 500;
+  font-size: clamp(0.8rem, 1.1vw, 1rem);
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wfilm__listing p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The way out to the work itself: under the plate, centred, a quiet line that
+   wakes on hover. */
+.wfilm__visit {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom, 0px) + clamp(1.4rem, 5vh, 2.75rem));
+  transform: translateX(-50%);
+  padding: 0.75rem 0.25rem;
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.45rem) / 100% 1px no-repeat;
+  transition: color 0.25s ease, background-size 0.35s ease;
+}
+.wfilm__visit span {
+  display: inline-block;
+  margin-left: 0.5em;
+  transition: transform 0.25s ease;
+}
+.wfilm__visit:hover,
+.wfilm__visit:focus-visible {
+  color: #dc143c;
+}
+.wfilm__visit:hover span,
+.wfilm__visit:focus-visible span {
+  transform: translate(2px, -2px);
+}
+.wfilm__visit:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 4px;
+}
+
+/* Bottom right, level with the caption at bottom left: the shot's number and
+   name, and a tick per shot. */
+.wfilm__foot {
+  position: absolute;
+  right: calc(var(--safe-right, 0px) + clamp(1.1rem, 3vw, 2.5rem));
+  bottom: calc(var(--safe-bottom, 0px) + clamp(1.4rem, 5vh, 2.75rem));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.7rem;
+}
+.wfilm__count {
+  display: flex;
+  gap: 0.9em;
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.wfilm__count i {
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.55);
+}
+.wfilm__ticks {
+  display: flex;
+  gap: 6px;
+}
+.wfilm__tick {
+  position: relative;
+  width: clamp(28px, 3.4vw, 52px);
+  height: 18px; /* a real target round a 1px line */
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.wfilm__tick::before,
+.wfilm__tick::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 1px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.22);
+}
+.wfilm__tick::after {
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.wfilm__tick.is-done::after {
+  transform: scaleX(1);
+}
+.wfilm__tick.is-on::after {
+  transform: scaleX(var(--wfilm-t, 0));
+}
+.wfilm__tick:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The enlarged view, when it holds a film: no year (a date is one more thing
+   to stop and weigh), the name and one line, bottom left. */
+.wrail__lightbox--film .wrail__lightbox-year {
+  display: none;
+}
+/* Its caption leaves the middle (where it sits under a still) for the bottom
+   left corner, above the film. (Point Studies does the same in its own sheet;
+   that sheet only loads with that piece, so this one states it too.) */
+.wrail__lightbox--film {
+  cursor: default;
+}
+.wrail__lightbox--film .wrail__lightbox-cap {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--safe-left, 0px) + clamp(1.1rem, 3vw, 2.5rem));
+  bottom: calc(var(--safe-bottom, 0px) + clamp(1.4rem, 5vh, 2.75rem));
+  align-items: flex-start;
+  text-align: left;
+  pointer-events: none;
+}
+.wrail__lightbox--film .wrail__lightbox-close {
+  z-index: 3;
+}
+
+/* ── Sizing: every enlarged work takes as much of the window as it can ──
+   (client, 8 Dec: "make sure the view ... is sized to take advantage of the
+   full window for all the expanded work"). Two ways to fit, and the stage
+   takes whichever gives the larger plate:
+     a  inside the close button's column (6rem a side), right up to the top;
+     b  out to the window's edges (--side), but starting under the close
+        button (--clear: it is 3.5rem square, 1.5rem down from the top).
+   --beside is a tile column next to the plate, --below a tile row under it.
+   When b wins, the top margin steps down to --clear (the clamp turns the sign
+   of b - a into one margin or the other). Phones keep their own rules below. */
+@media (min-width: 768px) {
+  /* The measures live on the view itself, not on the stage, so the link and
+     the ticks in the band below can line up with the stage's edges (--edge). */
+  /* On the lightbox as well as the view (and its stage, whose base rule sets
+     its own), so the caption, which is the lightbox's and not the view's,
+     lines up with the stage's left edge (--edge). */
+  .wrail__lightbox--film,
+  .wfilm--bento,
+  .wfilm--bento .wfilm__stage {
+    /* The tiles are one slim strip, not a row of squares: the film takes the
+       height (client, 8 Dec: "the display seems small for almost all of them
+       ... its not giving a depthful vr window like experience"). */
+    --row: clamp(2.6rem, 5vh, 3rem);
+    --gap: clamp(8px, 0.8vw, 14px);
+    /* Room for the name, its line and air above them: 2rem at least between
+       the stage and the name (client, 8 Dec: "why do you always cram things
+       like this instead of abundant spacing"). */
+    --band: clamp(7.5rem, 17.5vh, 9.75rem);
+    --top: clamp(1.5rem, 4vh, 3rem);
+    /* The band's own measures, shared with the caption (same numbers there):
+       the foot margin, the line's height, the gap, the name's size. */
+    --foot: clamp(1.4rem, 5vh, 2.75rem);
+    --line-h: 1.1rem;
+    --cap-gap: 0.75rem;
+    --name-fs: clamp(1.5rem, 3vw, 2.5rem);
+    /* the middle of the name's row, measured up from the window's foot */
+    --name-mid: calc(var(--safe-bottom, 0px) + var(--foot) + var(--line-h) + var(--cap-gap) + var(--name-fs) * 0.625);
+    --side: clamp(1.25rem, 2.6vw, 2.5rem);
+    --clear: 5.5rem;
+    --beside: 0px;
+    --below: calc(var(--row) + var(--gap));
+    --a: min(calc(100vw - 12rem - var(--beside)), calc((100vh - var(--top) - var(--below) - var(--band)) * 16 / 9));
+    --b: min(calc(100vw - 2 * var(--side) - var(--beside)), calc((100vh - var(--clear) - var(--below) - var(--band)) * 16 / 9));
+    --plate: max(var(--a), var(--b));
+    --edge: calc((100vw - var(--plate) - var(--beside)) / 2);
+  }
+  .wfilm--bento .wfilm__stage {
+    width: calc(var(--plate) + var(--beside));
+    margin-top: clamp(var(--top), calc(var(--top) + (var(--b) - var(--a)) * 1000), var(--clear));
+  }
+
+  /* ── The band under the stage: two rows, with air ──
+     Row one is the NAME's row: the name at one end, the shot counter and its
+     ticks in the MIDDLE under the film they belong to, the way out at the
+     RIGHT end with its right edge on the stage's right edge (never nearer the
+     corner than the quick-actions button allows). The link is centred on the
+     name's row and the ticks' line is level with the link's underline. Row
+     two is the work's one line, alone, so it never runs under anything and
+     never wraps. (Client, 8 Dec: "switch placements of the two and better
+     align"; then "abundant spacing". It was the link in the middle and the
+     ticks at the right, both down on the line's row and lined up with
+     nothing.) */
+  .wfilm--bento .wfilm__visit {
+    left: auto;
+    right: max(var(--edge), calc(var(--safe-right, 0px) + 5.5rem));
+    bottom: var(--name-mid);
+    transform: translateY(50%);
+    padding-right: 0;
+  }
+  .wfilm--bento .wfilm__foot {
+    right: auto;
+    left: 50%;
+    /* the link's box is 2.36rem tall with its underline 0.45rem above its
+       foot; a tick's line runs through the middle of its 18px target */
+    bottom: calc(var(--name-mid) - 1.18rem + 0.45rem - 9px);
+    transform: translateX(-50%);
+    align-items: center;
+  }
+
+  /* ── The rail: the tiles on one side, left or right ──
+     For a work with no search listing (client, 8 Dec: "move the buttons to
+     right and left for one and the other ... rather than having all of the
+     work have the same layout"). In a window that is tall for its width the
+     tiles stay in a row under the plate, pushed to that side: a column there
+     would only narrow the plate and leave the height unused. */
+  .wfilm--rail .wfilm__row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: start;
+  }
+  .wfilm--rail-right .wfilm__row {
+    justify-content: end;
+  }
+  /* The caption: the name, air, then its one line (never wrapped). The same
+     measures as the band's (--foot, --line-h, --cap-gap, --name-fs above). */
+  .wrail__lightbox--film .wrail__lightbox-cap {
+    gap: 0.75rem;
+    /* Always bottom left, on the stage's left edge, as the way out is always
+       bottom right on its right edge: read left to right, whatever side the
+       tiles take (client, 8 Dec). */
+    left: max(var(--edge), calc(var(--safe-left, 0px) + 1.1rem));
+  }
+  .wrail__lightbox--film .wrail__lightbox-cap .wrail__lightbox-name {
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .wrail__lightbox--film .wrail__lightbox-cap .wrail__foot-service {
+    line-height: 1.1rem;
+    white-space: nowrap;
+  }
+  /* The strip: each view button is its icon and its word side by side, and
+     the search listing is one line (site, then title) in the rest. */
+  .wfilm--bento .wfilm__row {
+    grid-template-columns: repeat(4, max-content) minmax(0, 1fr);
+  }
+  .wfilm--bento.wfilm--nofilm .wfilm__row {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+  }
+  /* a work with its tiles to one side keeps them there, as a strip */
+  .wfilm--bento.wfilm--rail .wfilm__row {
+    grid-template-columns: none;
+  }
+  .wfilm--bento .wfilm__pick {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0 1.15rem;
+  }
+  .wfilm--bento .wfilm__pick svg {
+    width: 1.15rem;
+  }
+  .wfilm--bento .wfilm__listing {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1.1rem;
+    padding: 0 1.15rem;
+    white-space: nowrap;
+  }
+  .wfilm--bento .wfilm__listing-label,
+  .wfilm--bento .wfilm__listing p {
+    display: none;
+  }
+  .wfilm--bento .wfilm__listing strong {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 767px) {
+  .wrail__lightbox--film .wrail__lightbox-cap {
+    left: 0;
+    right: 0;
+    align-items: center;
+    text-align: center;
+  }
+  .wfilm__plate {
+    width: 94vw;
+    margin-bottom: 22vh;
+  }
+  .wfilm--bento .wfilm__stage {
+    --row: 4rem;
+    --band: 14rem;
+    --top: 4.5rem;
+    width: 94vw;
+  }
+  .wfilm__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .wfilm--nofilm .wfilm__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* On a phone the tiles sit above the plate and the stage starts at the top, so the plate can grow downwards
+     for a tablet or phone page (a phone page inside a 16:9 plate was 90 px wide) without the tiles moving. */
+  .wfilm--bento {
+    align-items: start;
+  }
+  .wfilm--bento .wfilm__row {
+    order: -1;
+  }
+  .wfilm--bento[data-mode="tablet"] .wfilm__plate,
+  .wfilm--bento[data-mode="phone"] .wfilm__plate {
+    aspect-ratio: auto;
+    height: calc(100svh - var(--top) - var(--row) - var(--gap) - var(--band));
+    max-height: 130vw;
+  }
+  .wfilm__listing {
+    display: none;
+  }
+  .wfilm__pick svg {
+    width: 26px;
+  }
+  .wfilm__visit {
+    bottom: calc(var(--safe-bottom, 0px) + 11rem);
+  }
+  .wfilm__foot {
+    right: 50%;
+    transform: translateX(50%);
+    align-items: center;
+    bottom: calc(var(--safe-bottom, 0px) + 7.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wfilm { animation-duration: 0.01s; animation-delay: 0s; }
+}

@@ -5,6 +5,17 @@ const isDev = process.env.NODE_ENV === "development";
 // from vercel.live; production never does, so it is only allowed there.
 const isPreview = process.env.VERCEL_ENV === "preview";
 const vercelLive = isPreview ? " https://vercel.live" : "";
+// The host the Selected Work videos are served from (app/lib/worksMedia.ts),
+// read from the same variable, so the policy allows exactly that origin.
+// Empty until NEXT_PUBLIC_WORKS_MEDIA_URL is set.
+const worksMedia = (() => {
+  try {
+    const url = process.env.NEXT_PUBLIC_WORKS_MEDIA_URL;
+    return url ? " " + new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+})();
 
 /**
  * Content-Security-Policy: the list of places this site may load code and
@@ -42,7 +53,8 @@ const CSP = [
   // jsdelivr: troika text's unicode font fallback; githack: drei HDRI presets.
   // blob:/data:: GLTFLoader fetches a model's embedded textures from them.
   "connect-src 'self' blob: data: https://cdn.jsdelivr.net https://assets.unicorn.studio https://raw.githack.com" + vercelLive + (isPreview ? " wss://ws-us3.pusher.com" : ""),
-  "media-src 'self' blob: data: https://assets.unicorn.studio",
+  // worksMedia: the Selected Work films, scrolls and bar loops.
+  "media-src 'self' blob: data: https://assets.unicorn.studio" + worksMedia,
   // Three.js / troika / Unicorn spin up workers from blob: URLs.
   "worker-src 'self' blob:",
   "child-src 'self' blob:" + vercelLive,

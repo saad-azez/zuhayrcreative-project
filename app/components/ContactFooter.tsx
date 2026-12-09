@@ -11,6 +11,7 @@ import {
   useHeroVariant,
 } from "@/app/lib/useHeroVariant";
 import EmailPlane from "./EmailPlane";
+import Link from "next/link";
 import { COMPANY } from "@/app/lib/company";
 import {
   useUnicornCanvasFade,
@@ -30,11 +31,11 @@ const CONTACT_ITEMS = [
   {
     // The office address. It wraps in a fixed measure and is justified
     // (see the <address> below), so no line breaks are written into it.
-    // Non-breaking spaces keep "3 Arbuthnot Road" and "Hong Kong Island"
-    // whole, so the lines fall as building / street and district / SAR.
+    // Non-breaking spaces keep "3 Arbuthnot Road" and "Hong Kong" whole, so
+    // the lines fall as building / street and district / city.
     value: COMPANY.address.full
       .replace("3 Arbuthnot Road", "3\u00a0Arbuthnot\u00a0Road")
-      .replace("Hong Kong Island", "Hong\u00a0Kong\u00a0Island"),
+      .replace("Hong Kong", "Hong\u00a0Kong"),
     flag: true,
   },
 ];
@@ -386,6 +387,29 @@ export default function ContactFooter() {
                       </address>
                     )}
                   </div>
+                  {/* The support lines, under the email: one per line, the
+                      country before the number (Zuhayr, 8 Dec 2026). Outside
+                      the plane's box, so its circuit round the email stays
+                      as it was: they start below the plane's lowest pass
+                      (globals.css .email-plane: 54px under the text, 46px
+                      on a phone). Numbers come from lib/company.ts only. */}
+                  {item.href ? (
+                    <ul className="mt-14 flex flex-col gap-2 text-[0.8125rem] sm:text-sm text-foreground">
+                      {COMPANY.phones.map((p) => (
+                        <li key={p.code} className="flex items-baseline gap-3">
+                          <span className="w-[4.5rem] text-xs tracking-[0.18em] uppercase text-foreground-muted">
+                            {p.country}
+                          </span>
+                          <a
+                            href={p.href}
+                            className="tabular-nums transition-colors duration-300 hover:text-title-red"
+                          >
+                            {p.display}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               );
             })}
@@ -516,7 +540,10 @@ export default function ContactFooter() {
                   </span>
                 </a>
                 <span className="text-xs sm:text-sm text-foreground-subtle">
-                  A trading name of Zuhayr Media LTD.
+                  {/* The company number lives in /terms 1.1 (the payment
+                      provider's rule is met there); Zuhayr had it taken out
+                      of the footer, 8 Dec 2026. */}
+                  A trading name of {COMPANY.legalName}, incorporated in {COMPANY.incorporatedIn}.
                 </span>
               </div>
             </div>
@@ -531,6 +558,20 @@ export default function ContactFooter() {
                 two lines of legal text stacked under the credits, at the very
                 bottom edge of the screen. The wide tracking is the look, so it
                 comes back at sm and up where there is room for it. */}
+            {/* The legal links (a payment provider reads the site for them:
+                Configuration Kits LEG-31). Same quiet dress as the copyright
+                under them. The support lines sit under the email above. */}
+            <nav
+              aria-label="Legal"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase"
+            >
+              <Link href="/privacy" className="hover:text-title-red transition-colors">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-title-red transition-colors">
+                Terms
+              </Link>
+            </nav>
             <span className="text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase">
               &copy; Zuhayr Creative. All rights reserved.
             </span>

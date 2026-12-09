@@ -28,7 +28,7 @@ export default function NotesPage() {
       {/* Shared Unicorn Studio WebGL background — the same fixed scene as the
           landing page (z -10). The viewer is transparent over it. */}
       <UnicornBackground />
-      <main className="relative w-full max-w-full overflow-x-hidden">
+      <main id="main" className="relative w-full max-w-full overflow-x-hidden">
         <section
           aria-label="Notes"
           className="relative flex min-h-dvh w-full flex-col"

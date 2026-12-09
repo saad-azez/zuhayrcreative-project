@@ -37,7 +37,7 @@ export default function AboutPage() {
   };
 
   return (
-    <main
+    <main id="main"
       className="relative w-full overflow-x-hidden px-6 pb-24 pt-28 text-white md:px-12 md:pt-32"
       style={{ background: "radial-gradient(125% 125% at 50% 0%, #2a0a12 0%, #0a0a0a 60%)" }}
     >

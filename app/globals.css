@@ -1323,3 +1323,28 @@ body.menu-open .cgd-stage *::after {
 .cgd-rim-line {
   display: none !important;
 }
+
+/* ── Skip link (Configuration Kits, A11Y-09) ──
+   The first Tab stop on every page: off-screen until it has keyboard focus,
+   then a small dark chip at the top-left, above the menu and the page
+   transition, so the focused element is never hidden behind a bar (A11Y-08). */
+.skip-link {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 0.75rem);
+  left: calc(var(--safe-left, 0px) + 0.75rem);
+  z-index: 10000;
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: #0b0607;
+  color: #fff;
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+}

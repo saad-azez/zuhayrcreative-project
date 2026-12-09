@@ -1,0 +1,175 @@
+/* ── "Point Studies": the live work inside the enlarged view ──────────────
+   PointsPiece.tsx. It lies over the whole enlarged view (the poster the image
+   trail flew in is underneath, and is what the trail flies back out), on the
+   site's lacquer black. Only the piece's own furniture is styled here; the
+   year / name / service caption is the enlarged view's, moved to a corner
+   below so the cloud has the middle of the page. */
+
+.ppiece {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: grab;
+  /* Lacquer black, a breath lighter behind the cloud so the points sit in a
+     space rather than on a flat card. */
+  background:
+    radial-gradient(60% 55% at 50% 46%, #15090b 0%, #070405 58%, #030202 100%);
+  /* Comes on once the trail has landed (0.75s), goes off ahead of the trail
+     back. Opacity only — nothing in here is blurred or shadowed. */
+  animation: ppiece-in 0.6s ease 0.75s both;
+  transition: opacity 0.26s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ppiece:active {
+  cursor: grabbing;
+}
+.ppiece.is-leaving {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes ppiece-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ppiece {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+.ppiece__gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* A drag here turns the cloud; it must not scroll or zoom the page. */
+  touch-action: none;
+}
+
+/* Count and picture name, top left: the site's mono label. */
+.ppiece__meta {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 1.9rem);
+  left: calc(var(--safe-left, 0px) + clamp(1.1rem, 3vw, 2.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.46);
+  pointer-events: none;
+}
+.ppiece__meta i {
+  font-style: normal;
+  margin-left: 0.9em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* The pictures, bottom centre — clear of the caption on the left and the
+   site's corner dock on the right. */
+.ppiece__rail {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom, 0px) + clamp(1.4rem, 5vh, 2.75rem));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6rem;
+}
+.ppiece__thumb {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+  background: #0b0607;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 0.3s ease,
+    border-color 0.3s ease;
+}
+.ppiece__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ppiece__thumb span {
+  position: absolute;
+  left: 0.3rem;
+  bottom: 0.22rem;
+  font-family: var(--font-departure), ui-monospace, "SFMono-Regular", monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+.ppiece__thumb:hover:not(:disabled),
+.ppiece__thumb:focus-visible {
+  opacity: 0.9;
+}
+.ppiece__thumb.is-on {
+  opacity: 1;
+  border-color: #c4010d;
+}
+.ppiece__thumb:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.ppiece__hint {
+  margin-top: 0.5rem;
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+/* ── The enlarged view, when it holds this piece ──
+   Its caption leaves the middle (where it sits under a picture) for the
+   bottom-left corner, above the piece; the poster stays where the trail put
+   it, hidden under the piece. */
+.wrail__lightbox--points {
+  cursor: default;
+}
+.wrail__lightbox--points .wrail__lightbox-cap {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--safe-left, 0px) + clamp(1.1rem, 3vw, 2.5rem));
+  bottom: calc(var(--safe-bottom, 0px) + clamp(1.4rem, 5vh, 2.75rem));
+  align-items: flex-start;
+  text-align: left;
+  pointer-events: none;
+}
+.wrail__lightbox--points .wrail__lightbox-close {
+  z-index: 3;
+}
+
+/* A phone has no room for two things side by side along the bottom: the
+   pictures sit above the caption, which is centred under them. */
+@media (max-width: 767px) {
+  .ppiece__rail {
+    bottom: calc(var(--safe-bottom, 0px) + 7.6rem);
+  }
+  .ppiece__thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .wrail__lightbox--points .wrail__lightbox-cap {
+    left: 0;
+    right: 0;
+    align-items: center;
+    text-align: center;
+    bottom: calc(var(--safe-bottom, 0px) + 1.6rem);
+  }
+}

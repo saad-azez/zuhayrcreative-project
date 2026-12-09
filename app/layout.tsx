@@ -283,7 +283,8 @@ export default function RootLayout({
         name: SITE_NAME,
         legalName: COMPANY.legalName,
         url: SITE_URL,
-        logo: `${SITE_URL}/logo-mark.png`,
+        // The current mark: the chrome-and-crimson Z (not the retired glass Z).
+        logo: `${SITE_URL}/zc-mark.png`,
         email: COMPANY.email,
         description: COMPANY.summary,
         address: {
@@ -299,13 +300,24 @@ export default function RootLayout({
           name: COMPANY.parent.name,
           url: COMPANY.parent.url,
         },
-        contactPoint: {
-          "@type": "ContactPoint",
-          contactType: "customer service",
-          email: COMPANY.email,
-          url: `${SITE_URL}/contact`,
-          availableLanguage: ["English"],
-        },
+        // The enquiry desk, then one support line per country it serves.
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer service",
+            email: COMPANY.email,
+            url: `${SITE_URL}/contact`,
+            availableLanguage: ["English"],
+          },
+          ...COMPANY.phones.map((p) => ({
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            telephone: p.href.replace("tel:", ""),
+            areaServed: p.code,
+            email: COMPANY.supportEmail,
+            availableLanguage: ["English"],
+          })),
+        ],
         knowsAbout: SERVICES.flatMap((s) => [s.name, ...s.items]),
         hasOfferCatalog: {
           "@type": "OfferCatalog",
@@ -389,6 +401,11 @@ export default function RootLayout({
             — it would tear down the block grid mid-transition. The root layout
             persists across client-side navigations, so one grid covers the
             outgoing page and uncovers the incoming one, on every route. */}
+        {/* Keyboard users skip the menu and land on the page itself
+            (Configuration Kits, A11Y-09). Hidden until it has focus. */}
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <WebglBudget />
         <PageTransition>{children}</PageTransition>
         {/* Phones: no browser pull-to-refresh from the top of the page. */}

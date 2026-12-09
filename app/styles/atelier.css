@@ -63,10 +63,20 @@
   color: rgba(255, 255, 255, 0.7);
 }
 .atl__kicker span { color: #ff5a73; }
+/* The site's own two faces, as everywhere else on it: the dotted display face
+   for the line, the pixel text face for the label and the buttons. (The line
+   was set in Tomato Grotesk, which the site uses nowhere at this size:
+   Zuhayr, 8 Dec, "wtf is this font not from our site's selection".) */
 .atl__line {
-  font-family: var(--font-tomato), serif;
+  font-family: var(--font-display);
   font-size: clamp(1.4rem, 2.4vw, 2.2rem);
   line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.atl__kicker,
+.atl__btn {
+  font-family: var(--font-departure), ui-monospace, monospace;
 }
 .atl__actions { display: flex; gap: 10px; }
 .atl__btn,
