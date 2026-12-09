@@ -19,20 +19,6 @@ export const COMPANY = {
    * To bring it back: set true, and restore the "and a concern of Zuhayr Holdings" clause in public/llms.txt.
    */
   showParent: false,
-  /**
-   * The client Portal, where proposals are signed and invoices are paid (this site takes no payments).
-   * Its own legal pages are linked from a sub line in the footer so a reviewer finds them from here too
-   * (Zuhayr, 9 Dec 2026). Pages checked live on portal.zuhayrcreative.org the same day.
-   */
-  portal: {
-    url: "https://portal.zuhayrcreative.org",
-    legal: [
-      { label: "Terms of Service", href: "https://portal.zuhayrcreative.org/terms" },
-      { label: "Privacy Policy", href: "https://portal.zuhayrcreative.org/privacy" },
-      { label: "Refunds & Cancellation", href: "https://portal.zuhayrcreative.org/refunds" },
-      { label: "Cookie Policy", href: "https://portal.zuhayrcreative.org/cookies" },
-    ],
-  },
   city: "Hong Kong",
   countryCode: "HK",
   /** The office, one line as written for display, and split for schema.org. */
