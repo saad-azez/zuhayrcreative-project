@@ -109,7 +109,7 @@ export async function sendInquiry(formData: FormData): Promise<InquiryResult> {
   const message = field(formData, "message");
 
   if (!name || (!email && !phone) || !message) {
-    return { ok: false, error: "Please fill in your name and a WhatsApp number or email." };
+    return { ok: false, error: "Please fill in your name, a WhatsApp number or email, and your message." };
   }
   if (email && !EMAIL_RE.test(email)) {
     return { ok: false, error: "That email address doesn't look right." };

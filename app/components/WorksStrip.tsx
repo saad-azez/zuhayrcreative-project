@@ -622,6 +622,9 @@ export default function WorksStrip() {
       PROJECTS.forEach((p, k) => {
         if (!p.bar) return;
         const v = document.createElement("video");
+        // From the media host: the tunnel uploads its frames to WebGL, which
+        // a cross-origin video may only do when it was fetched with CORS.
+        v.crossOrigin = "anonymous";
         v.muted = true;
         v.loop = true;
         v.playsInline = true;
