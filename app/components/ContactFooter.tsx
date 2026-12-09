@@ -577,6 +577,25 @@ export default function ContactFooter() {
                 Terms
               </Link>
             </nav>
+            {/* Sub line: the client Portal's own legal pages (payments, refunds and
+                cancellation live there, not on this site). Quieter than the line above. */}
+            <nav
+              aria-label="Client Portal legal"
+              className="-mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] sm:text-xs text-foreground-subtle/80 tracking-[0.06em] sm:tracking-[0.14em] uppercase"
+            >
+              <span className="text-foreground-subtle/60">Client Portal</span>
+              {COMPANY.portal.legal.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener"
+                  className="hover:text-title-red transition-colors"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
             <span className="text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase">
               &copy; Zuhayr Creative. All rights reserved.
             </span>
