@@ -295,11 +295,9 @@ export default function RootLayout({
           addressCountry: COMPANY.countryCode,
         },
         areaServed: "Worldwide",
-        parentOrganization: {
-          "@type": "Organization",
-          name: COMPANY.parent.name,
-          url: COMPANY.parent.url,
-        },
+        ...(COMPANY.showParent
+          ? { parentOrganization: { "@type": "Organization", name: COMPANY.parent.name, url: COMPANY.parent.url } }
+          : {}),
         // The enquiry desk, then one support line per country it serves.
         contactPoint: [
           {

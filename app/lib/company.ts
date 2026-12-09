@@ -13,6 +13,12 @@ export const COMPANY = {
   name: "Zuhayr Creative",
   legalName: "Zuhayr Media Limited",
   parent: { name: "Zuhayr Holdings", url: "https://zuhayrholdings.org/" },
+  /**
+   * Whether the site names Zuhayr Holdings as the parent (footer logo + link, About, FAQ, schema, llms.txt).
+   * Off until Zuhayr Holdings is incorporated and the payment provider's checks are approved (Zuhayr, 9 Dec 2026).
+   * To bring it back: set true, and restore the "and a concern of Zuhayr Holdings" clause in public/llms.txt.
+   */
+  showParent: false,
   city: "Hong Kong",
   countryCode: "HK",
   /** The office, one line as written for display, and split for schema.org. */
@@ -128,7 +134,7 @@ const serviceNames = SERVICES.map((s) => s.name);
 export const FAQS: Faq[] = [
   {
     q: "What is Zuhayr Creative?",
-    a: `${COMPANY.summary} It is a trading name of ${COMPANY.legalName} and a concern of ${COMPANY.parent.name}.`,
+    a: `${COMPANY.summary} It is a trading name of ${COMPANY.legalName}${COMPANY.showParent ? ` and a concern of ${COMPANY.parent.name}` : ""}.`,
   },
   {
     q: "Where is Zuhayr Creative based?",
