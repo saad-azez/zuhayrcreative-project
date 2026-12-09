@@ -120,15 +120,20 @@ export default function AboutPage() {
             Company
           </h2>
           <p className="text-sm leading-relaxed text-white/55">
-            {COMPANY.name} is a trading name of {COMPANY.legalName}, a concern of{" "}
-            <a
-              href={COMPANY.parent.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-white/30 underline-offset-4 hover:text-white"
-            >
-              {COMPANY.parent.name}
-            </a>
+            {COMPANY.name} is a trading name of {COMPANY.legalName}
+            {COMPANY.showParent && (
+              <>
+                , a concern of{" "}
+                <a
+                  href={COMPANY.parent.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-white/30 underline-offset-4 hover:text-white"
+                >
+                  {COMPANY.parent.name}
+                </a>
+              </>
+            )}
             . Office: {COMPANY.address.full}. Email:{" "}
             <a href={`mailto:${COMPANY.email}`} className="underline decoration-white/30 underline-offset-4 hover:text-white">
               {COMPANY.email}

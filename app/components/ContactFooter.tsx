@@ -507,8 +507,10 @@ export default function ContactFooter() {
           >
             {/* Outer group: hovering logo OR text scales the logo AND colours
                 the text link — both activate together as one unit. */}
-            <div className="group flex flex-col items-center gap-0.5 sm:gap-1 cursor-pointer">
-              {/* Logo — nudged down and sits close to the text below it */}
+            <div className={`group flex flex-col items-center gap-0.5 sm:gap-1${COMPANY.showParent ? " cursor-pointer" : ""}`}>
+              {/* Logo — nudged down and sits close to the text below it.
+                  Shown only while the site names its parent (COMPANY.showParent). */}
+              {COMPANY.showParent && (
               <span className="footer-logo mt-3 sm:mt-4 transition-transform duration-300 ease-out group-hover:scale-110">
                 <span className="footer-logo__inner">
                   <Image
@@ -520,11 +522,13 @@ export default function ContactFooter() {
                   />
                 </span>
               </span>
+              )}
 
               {/* Concern + trading text — stacked centered under logo */}
               <div className="flex flex-col items-center gap-2 leading-tight">
+                {COMPANY.showParent && (
                 <a
-                  href="https://zuhayrholdings.org/"
+                  href={COMPANY.parent.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-sm sm:text-base text-foreground-muted group-hover:text-title-red transition-colors"
@@ -539,6 +543,7 @@ export default function ContactFooter() {
                     &rarr;
                   </span>
                 </a>
+                )}
                 <span className="text-xs sm:text-sm text-foreground-subtle">
                   {/* The company number lives in /terms 1.1 (the payment
                       provider's rule is met there); Zuhayr had it taken out
