@@ -26,7 +26,13 @@ export default function HeroFormIntro() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Phones play it too, with fewer blocks and the site's phone resolution cap.
     const small = window.matchMedia("(max-width: 767px)").matches;
-    if (reduced || !hasGPU()) {
+    // Only when the visit opens on the hero or the services: a deep link to
+    // another section of the home page (/#work, /#end, … from the Careers
+    // page, say) gets the normal transition alone (client, 10 Dec). Read here,
+    // after the navigation has committed, so the hash is the new page's.
+    const hash = window.location.hash;
+    const onHeroOrServices = hash === "" || hash === "#" || hash === "#services";
+    if (reduced || !hasGPU() || !onHeroOrServices) {
       settleGate();
       return;
     }

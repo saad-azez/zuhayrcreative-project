@@ -63,6 +63,33 @@
   opacity: 1;
 }
 
+/* Until the video on show has its first frame: the bar's picture, softened to
+   its colours (the posters are tall, the plate is 16:9, so a sharp crop would
+   be an odd slice). It covers the plate the instant a view opens or a size is
+   picked, and fades off as the video arrives, so there is no black box and no
+   pop. Static, so the blur is rasterised once. */
+.wfilm__poster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  /* Drawn at 1/12.5 of the plate and scaled up: the upscale is the blur,
+     and the 2px filter only rounds it off. A 28px blur at full size was a
+     large raster on the very frame the view opens (a hitch on a slower
+     device); at this size it costs next to nothing and looks the same.
+     14.4 = 12.5 x 1.15, so the soft edge falls outside the plate. */
+  width: 8%;
+  height: 8%;
+  object-fit: cover;
+  filter: blur(2px) saturate(1.1) brightness(0.72);
+  transform: translate(-50%, -50%) scale(14.4);
+  pointer-events: none;
+}
+.wfilm__plate.is-ready .wfilm__poster {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
 /* ── The bento: the plate, and a row of tiles under it ──
    The plate is a true 16:9 sized from whichever of the window's width or
    height runs out first, so the desktop page is never cropped. Under it: Film

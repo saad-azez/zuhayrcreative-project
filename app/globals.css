@@ -1462,3 +1462,33 @@ body.menu-open .cgd-corner {
 /* The original loader fits the visible screen outside iOS Safari too (see
    intro-signal.css): Chrome's solid toolbar hid its foot at 100lvh. */
 html:not([data-ios-safari]) .loader-tall { height: 100dvh; }
+
+/* ── The ✕ on enlarged images (globe, careers gallery, stamps) ──
+   Just the glyph: no glass, border or fill (client, 10 Dec: "remove the
+   border and glass background, keep it simple"). One transition carries it
+   in AND out — no entrance keyframe, because a finished `both` keyframe pins
+   opacity and the exit fade then never runs (the ✕ blinked out at unmount).
+   The component toggles .is-out: on at mount, off a frame later, on again the
+   moment a close is asked for. Placement and size stay on the markup. */
+.lightbox-x {
+  color: rgba(255, 255, 255, 0.85);
+  background: none;
+  border: 0;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    opacity 0.22s ease,
+    scale 0.22s ease,
+    color 0.2s ease;
+}
+.lightbox-x:hover {
+  color: #fff;
+}
+.lightbox-x:active {
+  scale: 0.92;
+}
+.lightbox-x.is-out {
+  opacity: 0;
+  scale: 0.85;
+  pointer-events: none;
+}

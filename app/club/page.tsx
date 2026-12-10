@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "../lib/seo";
+import ChromaticMetal from "../components/ChromaticMetal";
 // import UnicornBackground from "../components/UnicornBackground";
 // import ClubSlider from "../components/ClubSlider";
 
@@ -46,21 +47,61 @@ export default function ClubPage() {
       >
         Coming soon
       </h1>
-      <p className="max-w-md text-sm leading-relaxed text-white/60 sm:text-base">
-        We&apos;re putting the finishing touches on this one. Check back soon.
-      </p>
-      <Link
-        href="/"
-        className="group mt-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm uppercase tracking-[0.18em] text-white transition-colors hover:border-[#C4010D] hover:bg-[#C4010D]/15"
-      >
-        Back to home
-        <span
-          aria-hidden
-          className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-        >
-          &rarr;
+      {/* Dressed as the site's other buttons are (the idle screen's Resume):
+          the shared .liquid-glass skin with its chrome rim, the pixel face,
+          the 10px corners and the rolling label (client, 10 Dec). */}
+      <Link href="/" className="club-home-btn liquid-glass lg-drop lg-gulp mt-2">
+        <ChromaticMetal />
+        <span className="club-home-btn__clip">
+          <span className="club-home-btn__default">Back to home</span>
+          <span className="club-home-btn__hover" aria-hidden>
+            Back to home
+          </span>
         </span>
       </Link>
+      <style>{`
+        /* The skin (frost, border, sheen, metal rim) is .liquid-glass's; only
+           the type, the size and the brand-red hover are this button's own,
+           as they are on .idle-resume-btn. */
+        .club-home-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.85rem 2.5rem;
+          border-radius: 10px;
+          color: #fff;
+          font-family: var(--font-departure), ui-monospace, monospace;
+          font-size: clamp(0.65rem, 1vw, 0.8rem);
+          letter-spacing: 0.3em;
+          text-transform: uppercase;
+          transition: border-color 0.25s ease, background 0.25s ease, translate 0.25s ease;
+        }
+        .club-home-btn:hover {
+          border-color: rgba(196, 1, 13, 0.6);
+          background: rgba(196, 1, 13, 0.12);
+          translate: 4px 0;
+        }
+        .club-home-btn__clip {
+          position: relative;
+          display: inline-block;
+          height: 1.1em;
+          overflow: hidden;
+          vertical-align: bottom;
+        }
+        .club-home-btn__default,
+        .club-home-btn__hover {
+          display: block;
+          line-height: 1.1em;
+          transition: transform 400ms ease-out;
+        }
+        .club-home-btn__hover {
+          position: absolute;
+          inset: 0;
+          transform: translateY(100%);
+        }
+        .club-home-btn:hover .club-home-btn__default { transform: translateY(-100%); }
+        .club-home-btn:hover .club-home-btn__hover { transform: translateY(0); }
+      `}</style>
     </main>
   );
 }

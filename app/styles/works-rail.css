@@ -562,8 +562,17 @@
 
    From here the scrim and its blur come in together, and the ✕ follows.
    The picture and its caption are wiped and lifted on by the image trail. */
+/* `backwards`, not `both`: a finished animation that still holds its last
+   frame pins opacity at 1, and the .is-closing fade below could never run —
+   the ✕ simply vanished when the view unmounted. */
 .wrail__lightbox-close {
-  animation: wrail-lb-fade 0.28s ease both;
+  animation: wrail-lb-fade 0.28s ease backwards;
+  transition: opacity 0.22s ease, scale 0.22s ease;
+}
+.wrail__lightbox-close.is-closing {
+  opacity: 0;
+  scale: 0.85;
+  pointer-events: none;
 }
 
 /* ── The frost goes FIRST, and quickly ──
@@ -658,11 +667,9 @@
   line-height: 1.25;
   color: #c4010d;
 }
-/* The glass skin (frost, edge, grain) and its hover come from the shared
-   .liquid-glass class in globals.css — the markup carries both classes.
-   This rule keeps only what is THIS button's: its place, its size and
-   its glyph. Same arrangement as the navbar toggle and the gallery's
-   .content_close; keep all three in sync. */
+/* Just the ×: no glass box, border or fill round it — the same plain x as
+   every enlarged view on the site (gallery .content_close, the globe, the
+   careers gallery, the stamps). Place and size match the navbar toggle. */
 .wrail__lightbox-close {
   position: absolute;
   z-index: 3;
@@ -675,8 +682,12 @@
   justify-content: center;
   border-radius: 10px;
   color: #fff;
-  font-size: 1.1rem;
+  font-size: 1.75rem;
+  line-height: 1;
   cursor: pointer;
+}
+.wrail__lightbox-close:active {
+  transform: scale(0.92);
 }
 @media (min-width: 768px) {
   .wrail__lightbox-close {

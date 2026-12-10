@@ -427,7 +427,10 @@ export default function ContactFooter() {
           <div
             data-no-glitch
             style={fadeUp(200)}
-            className="relative left-1/2 right-1/2 -translate-x-1/2 w-screen py-2 sm:py-4 flex justify-center"
+            // pb-10: room under the wordmark for the hover badge below it
+            // (mt-4 + ~36px of pill). With py-2 / sm:py-4 it hung over the
+            // "A trading name of…" line and the logo under it (client, 10 Dec).
+            className="relative left-1/2 right-1/2 -translate-x-1/2 w-screen pt-2 sm:pt-4 pb-10 flex justify-center"
           >
             <a
               href="/contact"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import LoadingScreen from "./components/LoadingScreen";
 import IntroSignal from "./components/IntroSignal";
 import { readHeroVariant } from "./lib/heroVariant";
@@ -38,7 +39,14 @@ const isAtelierFull = () => document.body.classList.contains("atelier-full");
 
 export default function Template({ children }: { children: React.ReactNode }) {
   const modelIntro = useSyncExternalStore(noSubscribe, isModelIntro, serverIntro);
-  const formIntro = useSyncExternalStore(noSubscribe, isFormIntro, serverIntro);
+  // The forming intro builds the HOME hero, so it plays on the home page
+  // only. This template wraps every route, and without the path check the
+  // blocks played over every page before it (client, 10 Dec). Within the home
+  // page it also stands down for any section but the hero and the services
+  // (HeroFormIntro). The loader's own pixel transition is untouched and still
+  // plays on every page.
+  const onHome = usePathname() === "/";
+  const formIntro = useSyncExternalStore(noSubscribe, isFormIntro, serverIntro) && onHome;
   // While the atelier covers the screen the page is taken out of rendering
   // (display: none), not taken down: iOS drops its layers, the scenes that
   // follow the scroll let go of theirs (useSceneLease), and the rest stays

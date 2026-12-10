@@ -355,6 +355,33 @@ export default function WorksStrip() {
   // arming so a re-arm gets a fresh one: a released context cannot be
   // reused.
   const armed = useSceneLease(sectionRef, { label: "Work" });
+  // Warm the way into a work while the reader is near the section, so the
+  // first click waits for neither: the film's code (a chunk of its own,
+  // otherwise fetched on the click) and a connection to the media host
+  // (DNS + TLS, otherwise paid by the first video). Idle-time, once.
+  useEffect(() => {
+    if (!armed || !WORKS_MEDIA_READY) return;
+    const warm = () => {
+      void import("./film/WorkFilm");
+      const origin = worksMedia("");
+      if (origin && !document.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
+        const link = document.createElement("link");
+        link.rel = "preconnect";
+        link.href = origin;
+        // The videos are fetched with CORS (the splash reads them), and a
+        // preconnect is only reused by requests in the same mode.
+        link.crossOrigin = "anonymous";
+        document.head.appendChild(link);
+      }
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(warm, { timeout: 2000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(warm, 600);
+    return () => window.clearTimeout(t);
+  }, [armed]);
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
@@ -379,6 +406,12 @@ export default function WorksStrip() {
   const [selected, setSelected] = useState<number | null>(null);
   // A live work fades out ahead of the trail that flies its poster home.
   const [leaving, setLeaving] = useState(false);
+  // The ✕ fades the moment a close is asked for, not when the view unmounts
+  // after the trail has flown home (it used to blink out at the very end).
+  // The ref also makes a second click/Escape mid-exit a no-op instead of
+  // restarting the trail.
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
   const live = selected !== null ? PROJECTS[selected].live : undefined;
 
   // The drive runs once and never re-subscribes, but `isTouch` only becomes
@@ -464,12 +497,14 @@ export default function WorksStrip() {
   // off — the caller must stay mounted for the animation to have a subject.
   const closeLightbox = useCallback(() => {
     const img = lightboxImgRef.current;
-    if (selected === null) return;
+    if (selected === null || closingRef.current) return;
     if (prefersReducedMotion || !img) {
       frozenRef.current = false;
       setSelected(null);
       return;
     }
+    closingRef.current = true;
+    setClosing(true);
     const fly = () =>
       trail.exit(
         img,
@@ -477,6 +512,8 @@ export default function WorksStrip() {
         () => {
           setLeaving(false);
           setSelected(null);
+          closingRef.current = false;
+          setClosing(false);
         },
         // Resume the drift only once the last clone has landed on the plate.
         () => {
@@ -486,13 +523,12 @@ export default function WorksStrip() {
     if (PROJECTS[selected].live) {
       // The piece covers the poster the trail is about to fly: let it fade
       // off first (its stylesheet's 0.26s), then go.
-      if (leaving) return;
       setLeaving(true);
       window.setTimeout(fly, 280);
     } else {
       fly();
     }
-  }, [selected, prefersReducedMotion, trail, leaving]);
+  }, [selected, prefersReducedMotion, trail]);
 
   useEffect(() => {
     if (selected === null) return;
@@ -1249,7 +1285,13 @@ export default function WorksStrip() {
             Math.min(Math.abs(colX - pointerX) / stageW, 1);
         const target = -lag * vel * WHIP_TAU;
         whipVel[c] += (target - whip[c]) * WHIP_STIFF * dt;
-        whipVel[c] *= Math.exp(-WHIP_DAMP * dt);
+        // A work is opening: settle the whip in a fraction of its usual time.
+        // The strip stops redrawing only once it is still (drawnStill, below),
+        // and until then it re-rendered the full-window flare under the
+        // opening trail and the first video frames: the stutter on a slower
+        // device. Damped harder, not snapped, so the bars never jump before
+        // the frost covers them.
+        whipVel[c] *= Math.exp(-(frozenRef.current ? WHIP_DAMP * 3 : WHIP_DAMP) * dt);
         whip[c] += whipVel[c] * dt;
       }
       /** The field at a stage-space x, linearly interpolated between columns. */
@@ -1695,6 +1737,9 @@ export default function WorksStrip() {
           {PROJECTS.concat(PROJECTS, PROJECTS).map((p, i) => (
             <figure
               className="cstrip__plate wstrip__plate"
+              // No water trail over the pictures (FluidCursor); a click
+              // still splashes as it opens the work.
+              data-fluid-still
               data-plate
               key={`${p.name}-${i}`}
               onPointerUp={open(i % PROJECTS.length)}
@@ -1762,11 +1807,11 @@ export default function WorksStrip() {
           >
             <button
               type="button"
-              className="wrail__lightbox-close"
+              className={`wrail__lightbox-close${closing ? " is-closing" : ""}`}
               aria-label="Close"
               onClick={closeLightbox}
             >
-              ✕
+              <span aria-hidden>×</span>
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1789,6 +1834,7 @@ export default function WorksStrip() {
                 listing={PROJECTS[selected].listing}
                 rail={PROJECTS[selected].rail}
                 href={PROJECTS[selected].href}
+                poster={PROJECTS[selected].src}
                 leaving={leaving}
                 reducedMotion={prefersReducedMotion}
               />
