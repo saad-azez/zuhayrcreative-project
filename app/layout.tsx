@@ -7,7 +7,6 @@ import PageTransition from "./components/PageTransition";
 // context manager at import time, before any scene or library probes for one.
 import WebglBudget from "./components/WebglBudget";
 import PullToRefreshGuard from "./components/PullToRefreshGuard";
-import ViewportProbe from "./components/ViewportProbe"; // TEMPORARY (?vh=1, dev only)
 import { GPU_PROBE } from "@/app/lib/gpuProbe";
 import { SITE_URL, SITE_NAME, DEFAULT_TITLE, DEFAULT_DESCRIPTION, baseOpenGraph, SHARE_IMAGE } from "@/app/lib/seo";
 import { COMPANY, SERVICES } from "@/app/lib/company";
@@ -153,6 +152,19 @@ const departureMono = localFont({
  * The old per-platform CJK stack is kept as `fallback`, so a failed font load
  * degrades to the previous behaviour rather than to tofu.
  */
+/**
+ * Fusion Pixel 12px (TakWolf, OFL 1.1; licence in app/fonts/fusion-pixel) —
+ * the hero lens's Chinese, Japanese and Korean, in a pixel face like the
+ * English it stands in for (Departure Mono on line 2, Doto on line 3). One
+ * file per language, each that language's own glyph forms (Hong Kong for
+ * Chinese), each cut to exactly the characters HeroBanner's I18N uses (~1.5 KB).
+ * A character added there must be added here too, or it falls back to Noto.
+ * The command is in app/fonts/fusion-pixel/README.md.
+ */
+const pixelZh = localFont({ src: "./fonts/fusion-pixel/FusionPixel12-zh-subset.woff2", variable: "--font-pixel-zh", display: "swap", fallback: ["Hiragino Sans", "Apple SD Gothic Neo", "sans-serif"] });
+const pixelJa = localFont({ src: "./fonts/fusion-pixel/FusionPixel12-ja-subset.woff2", variable: "--font-pixel-ja", display: "swap", fallback: ["Hiragino Sans", "Apple SD Gothic Neo", "sans-serif"] });
+const pixelKo = localFont({ src: "./fonts/fusion-pixel/FusionPixel12-ko-subset.woff2", variable: "--font-pixel-ko", display: "swap", fallback: ["Hiragino Sans", "Apple SD Gothic Neo", "sans-serif"] });
+
 const notoSansKR = localFont({
   src: [
     {
@@ -344,7 +356,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${anton.variable} ${bricolageGrotesque.variable} ${facade.variable} ${doto.variable} ${notoSansKR.variable} ${departureMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${anton.variable} ${bricolageGrotesque.variable} ${facade.variable} ${doto.variable} ${notoSansKR.variable} ${pixelZh.variable} ${pixelJa.variable} ${pixelKo.variable} ${departureMono.variable} h-full antialiased`}
     >
       <head>
         {/* Disable the browser's scroll restoration so a reload always starts
@@ -362,6 +374,18 @@ export default function RootLayout({
             fetching a megabyte for them, without costing the machines that
             can the head start they need. */}
         <script dangerouslySetInnerHTML={{ __html: GPU_PROBE }} />
+        {/* Safari on iPhone and iPad draws the page under a see-through
+            toolbar, so its visible screen runs past 100lvh; full-screen
+            sections add --toolbar-tail there (globals.css). Every other
+            browser (Chrome, Firefox, Edge on iOS; everything on Android) has a
+            solid toolbar, and 100lvh is its full screen. Set before paint, as
+            an attribute React does not own, so hydration leaves it alone. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var u=navigator.userAgent;if((/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))&&/Safari\\//.test(u)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\\/|GSA\\/|YaBrowser|DuckDuckGo/.test(u))document.documentElement.setAttribute('data-ios-safari','')}catch(e){}",
+          }}
+        />
         {/* The signature the loading curtain draws (SignatureLogo.tsx).
             It gates the whole intro — the greetings and the curtain both wait
             for the pen to stop — and it is not requested until lottie-web's
@@ -408,8 +432,6 @@ export default function RootLayout({
         <PageTransition>{children}</PageTransition>
         {/* Phones: no browser pull-to-refresh from the top of the page. */}
         <PullToRefreshGuard />
-        {/* TEMPORARY: viewport readout for the iPhone hero height, ?vh=1. */}
-        {process.env.NODE_ENV === "development" && <ViewportProbe />}
       </body>
     </html>
   );

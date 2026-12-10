@@ -3,6 +3,16 @@
   position: fixed;
   inset: 0 0 auto 0;
   height: 100lvh;
+  /* On touch screens the hero picture runs --under-strip past the page's
+     foot, into the strip iPhone Safari shows round the home indicator
+     (hero-banner.css); the intro has to cover it there too, or the hero
+     showed through that strip mid-intro (client, 20 Nov). */
+  height: calc(100lvh + var(--under-strip, 0px));
+  /* ...and to the bottom of the glass (globals.css --overlay-tail). */
+  height: calc(100lvh + max(var(--under-strip, 0px), var(--overlay-tail, 0px)));
+  /* 0.99, not 1: Safari 26 on iOS clips a fully opaque fixed layer at the
+     top of its floating toolbar (as .transition-grid, globals.css). */
+  opacity: 0.99;
   z-index: 9999;
   overflow: hidden;
   color: #fff;
@@ -120,3 +130,17 @@
   background: radial-gradient(closest-side, rgba(5, 1, 3, 0.9), rgba(5, 1, 3, 0.72) 55%, transparent);
 }
 .intro-signal__logo > div { position: relative; }
+
+/* Every browser but iOS Safari: the intro's layers fit the VISIBLE screen.
+   100vh is the largest viewport (toolbars hidden); Chrome on an iPhone keeps
+   a solid toolbar, so the HUD's bottom row and crop marks sat under it and
+   the lockup was centred below the middle (client, 23 Nov). dvh is the
+   screen as it is now; on desktop it is the same as vh. iOS Safari keeps
+   100vh: there the intro reaches under the see-through toolbar
+   (globals.css, .intro-signal on data-ios-safari). */
+html:not([data-ios-safari]) .intro-signal { height: 100dvh; }
+html:not([data-ios-safari]) .intro-signal__canvas,
+html:not([data-ios-safari]) .intro-signal__scan,
+html:not([data-ios-safari]) .intro-signal__hud,
+html:not([data-ios-safari]) .intro-signal__logo { height: 100dvh; }
+html:not([data-ios-safari]) .intro-signal__line { top: calc(50dvh - 1px); }
