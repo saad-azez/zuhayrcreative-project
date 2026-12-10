@@ -374,6 +374,10 @@ export interface FormIntroOptions {
   dprCap: number;
   /** Points are built and the first frame is drawn: the loader may lift. */
   onReady: () => void;
+  /** The blocks have finished building her (the grid starts resolving into the
+   * live hero): her head lift starts here, at once, as it did right after the
+   * curtain before the intro existed (Zuhayr, 10 Dec 2026). */
+  onFormed?: () => void;
   /** The last cell has let go: the live hero is uncovered. */
   onDone: () => void;
   /** Could not run: carry on without it. */
@@ -533,9 +537,11 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
     gl.bindVertexArray(null);
     return t;
   };
+  let formed = false;
   const tick = (now: number) => {
     if (dead) return;
     const t = draw(now);
+    if (!formed && t >= TL.resolve[0]) { formed = true; opts.onFormed?.(); }
     if (t >= TL.resolve[1] && window.__formIntroAt == null) { finished = true; cleanup(); opts.onDone(); return; }
     raf = requestAnimationFrame(tick);
   };

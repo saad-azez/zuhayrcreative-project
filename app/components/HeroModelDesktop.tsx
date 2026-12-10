@@ -401,7 +401,10 @@ export default function HeroModelDesktop() {
     let frameWaiting = false;
     let haveFrame = false;
     // The lift: waits for the curtain to be off, then plays once and holds.
-    let uncovered = !!(window as Window & { __appUncovered?: boolean }).__appUncovered;
+    // With the blocks intro it starts the moment the blocks have built her
+    // (`hero:formed`), not when the intro's last block has gone (10 Dec 2026).
+    const lw = window as Window & { __appUncovered?: boolean; __heroFormed?: boolean };
+    let uncovered = !!lw.__appUncovered || !!lw.__heroFormed;
     let started = false;
     let done = false;
     let liftAt = 0; // when the lift started (performance.now)
@@ -543,7 +546,10 @@ export default function HeroModelDesktop() {
       uncovered = true;
       startLift();
     };
-    if (!uncovered) window.addEventListener("app:uncovered", onUncovered, { once: true });
+    if (!uncovered) {
+      window.addEventListener("app:uncovered", onUncovered, { once: true });
+      window.addEventListener("hero:formed", onUncovered, { once: true });
+    }
 
     let raf = 0;
     let last = { zoom: -1, amt: -1, step: -1, w: 0, h: 0, at: 0, rest: -1 };
@@ -750,6 +756,7 @@ export default function HeroModelDesktop() {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("webglcontextlost", onLost);
       window.removeEventListener("app:uncovered", onUncovered);
+      window.removeEventListener("hero:formed", onUncovered);
       if (vfc) video.cancelVideoFrameCallback(vfc);
       video.pause();
       blinkVideo.pause();
