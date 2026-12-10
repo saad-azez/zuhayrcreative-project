@@ -388,7 +388,12 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.dataset.formIntro = "";
-  Object.assign(canvas.style, { position: "fixed", inset: "0", width: "100%", height: "100%", zIndex: "9998", pointerEvents: "none" });
+  // Sized by .form-intro-canvas (globals.css): top-anchored and as tall as
+  // the hero's stage (.model-stage), not inset: 0. In iPhone Safari a fixed
+  // element's bottom: 0 is the top of the see-through toolbar, so the blocks
+  // stopped there and the page showed through the strip below them.
+  canvas.className = "form-intro-canvas";
+  Object.assign(canvas.style, { zIndex: "9998", pointerEvents: "none" });
   host.appendChild(canvas);
 
   let dead = false, raf = 0, startAt = -1, ready = false, finished = false;
@@ -404,9 +409,14 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
     try { gl?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* already gone */ }
   };
   let w = 0, h = 0;
+  // The canvas's own box, not the window's: on iPhone Safari innerHeight is
+  // only the part above the toolbar, while the canvas (like the hero stage)
+  // runs to the bottom of the glass.
+  const boxW = () => canvas.clientWidth || window.innerWidth;
+  const boxH = () => canvas.clientHeight || window.innerHeight;
   const size = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, opts.dprCap);
-    w = Math.round(window.innerWidth * dpr); h = Math.round(window.innerHeight * dpr);
+    w = Math.round(boxW() * dpr); h = Math.round(boxH() * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   };
   if (!gl) { queueMicrotask(fail); return { start() {}, dispose: cleanup }; }
@@ -440,7 +450,9 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
   // (HeroModelPhone): the same maths here, so she forms exactly where the
   // hero then shows her. A landscape window keeps the desktop framing.
   const portraitFit = () => {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    // The stage's height, as HeroModelPhone frames against it, so she forms
+    // exactly where the hero then shows her.
+    const vw = boxW(), vh = boxH();
     if (vw >= vh) return 1;
     const h0 = vw / (5504 / 3072), o = 1 - FOCUS_Y, yf = vh / 2 + (o - 0.5) * h0;
     const cover = Math.max(yf / (o * h0), (vh - yf) / ((1 - o) * h0));
@@ -478,7 +490,7 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
     };
     worker.onerror = fail;
     worker.postMessage({ frame: new URL(FRAME, location.href).href, depth: new URL(DEPTH, location.href).href, count: opts.count, w: 960, h: 536, lift: opts.variant === "blocks" ? 0.1 : 0.34,
-      tiles: v2 ? { w, h, cell: Math.max(4, Math.round(14 * (w / Math.max(1, window.innerWidth)))), zoom, aspect, focusY: FOCUS_Y } : null,
+      tiles: v2 ? { w, h, cell: Math.max(4, Math.round(14 * (w / Math.max(1, boxW())))), zoom, aspect, focusY: FOCUS_Y } : null,
     });
   } catch { queueMicrotask(fail); }
 
@@ -498,7 +510,7 @@ export function createFormIntro(host: HTMLElement, opts: FormIntroOptions): Form
     const held = window.__formIntroAt;
     const t = held != null ? held : startAt < 0 ? 0 : (now - startAt) / 1000;
     const time = (now - t00) / 1000;
-    const dpr = w / Math.max(1, window.innerWidth);
+    const dpr = w / Math.max(1, boxW());
     const blk = opts.variant === "sand" ? 0 : 1;
     const cell = Math.max(4, Math.round((blk ? 14 : 7) * dpr));
     gl.viewport(0, 0, w, h);
