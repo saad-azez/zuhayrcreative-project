@@ -6,7 +6,7 @@ import { hasGPU } from "../lib/gpu";
 import { createFormIntro } from "./formIntroEngine";
 
 type FormFlag = { playing: boolean };
-type Win = Window & { __formIntro?: FormFlag; __appRevealed?: boolean; __appUncovered?: boolean };
+type Win = Window & { __heroFormed?: boolean; __formIntro?: FormFlag; __appRevealed?: boolean; __appUncovered?: boolean };
 
 /**
  * Between the welcome loader and the model hero, she builds herself from
@@ -53,6 +53,11 @@ export default function HeroFormIntro() {
       count: variant === "sand" ? (small ? 200_000 : 520_000) : small ? 30_000 : 60_000,
       dprCap: small ? 1.5 : 2,
       onReady: settleGate,
+      // She looks up the moment she is built, not after the last block has gone.
+      onFormed: () => {
+        win.__heroFormed = true;
+        window.dispatchEvent(new Event("hero:formed"));
+      },
       onDone: uncover,
       onFail: uncover,
     });
