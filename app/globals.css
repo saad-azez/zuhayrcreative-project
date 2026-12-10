@@ -1492,3 +1492,23 @@ html:not([data-ios-safari]) .loader-tall { height: 100dvh; }
   scale: 0.85;
   pointer-events: none;
 }
+
+/* ── The blocks intro's canvas (formIntroEngine.ts) ──
+   Exactly the hero stage's box (.model-stage, hero-banner.css): top-anchored,
+   the large viewport tall, plus --under-strip on touch screens. In iPhone
+   Safari a fixed `inset: 0` layer ends at the top of the see-through toolbar,
+   so the blocks covered only part of the screen and the page showed below
+   them; at the stage's size they reach the bottom of the glass and she forms
+   exactly where the hero then shows her. */
+.form-intro-canvas {
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+}
+@media (max-width: 1024px) and (hover: none) {
+  .form-intro-canvas {
+    height: calc(100lvh + var(--under-strip, 0px));
+  }
+}

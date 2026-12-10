@@ -427,16 +427,18 @@ export default function ContactFooter() {
           <div
             data-no-glitch
             style={fadeUp(200)}
-            // pb-10: room under the wordmark for the hover badge below it
-            // (mt-4 + ~36px of pill). With py-2 / sm:py-4 it hung over the
-            // "A trading name of…" line and the logo under it (client, 10 Dec).
-            className="relative left-1/2 right-1/2 -translate-x-1/2 w-screen pt-2 sm:pt-4 pb-10 flex justify-center"
+            // The hover badge is in the flow under the wordmark (below), so
+            // this block is exactly as tall as both and nothing under it can
+            // be overlapped. It used to hang absolutely under the wordmark
+            // with a guessed pb-10 of room, which on phones left the pill
+            // ~12px off the "A trading name of…" line (client, 10 Dec).
+            className="relative left-1/2 right-1/2 -translate-x-1/2 w-screen pt-2 sm:pt-4 flex justify-center"
           >
             <a
               href="/contact"
               aria-label={talkAriaLabel(variant)}
               data-corner-dock-avoid
-              className="group relative inline-flex items-center justify-center transition-transform duration-500 hover:scale-[1.01]"
+              className="group relative inline-flex flex-col items-center justify-center transition-transform duration-500 hover:scale-[1.01]"
             >
               {/* Display word rendered with the liquid-metal shader in
                   silver-chrome (client note: the earlier red tint read as fire
@@ -454,7 +456,7 @@ export default function ContactFooter() {
                   the footer content overflows one screen either way, so the
                   cap was paying real display scale for nothing. Vertical fit,
                   if it needs solving, belongs in this column's own spacing. */}
-              <span ref={ctaRef} className="relative block w-[min(94vw,1200px)] aspect-[10/3]">
+              <span ref={ctaRef} className="relative block min-h-0 w-[min(94vw,1200px)] aspect-[10/3] overflow-hidden">
                 <span className="sr-only">{talk}</span>
                 {ctaNear && (
                 <MetallicPaint
@@ -485,9 +487,10 @@ export default function ContactFooter() {
 
               {/* "Accepting new projects" badge — revealed on hover of the CTA,
                   bouncing in on a liquid-glass pill with a pinging outer ring +
-                  pulsing brand-red dot. Outer span handles centering so the
-                  bounce transform can't fight the -translate-x. */}
-              <span className="pointer-events-none absolute left-1/2 top-full z-20 -translate-x-1/2 mt-4">
+                  pulsing brand-red dot. In the flow, not absolute: its room
+                  is always kept, so showing it moves nothing and covers
+                  nothing, at every width. */}
+              <span className="pointer-events-none relative z-20 mt-3 sm:mt-4">
                 <span
                   aria-hidden
                   className="liquid-glass lg-drop-hover inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-[0.8rem] font-medium normal-case tracking-normal text-white opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
