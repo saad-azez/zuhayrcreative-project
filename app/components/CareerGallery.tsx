@@ -21,7 +21,6 @@ import { useSplashHover } from "./useSplashHover";
 import { useImageTrail, TRAIL_HIDDEN_CLIP } from "@/app/animations/useImageTrail";
 import type { TrailRect } from "@/app/animations/repeatingImageTransition";
 import UnicornBackground from "./UnicornBackground";
-import ChromaticMetal from "./ChromaticMetal";
 import { tuneRendererForProduction } from "@/app/lib/threeRenderer";
 
 // ── Scene geometry ──────────────────────────────────────────────────────────
@@ -464,6 +463,9 @@ export default function CareerGallery() {
   // the enter/exit transition so the image grows in and fades out.
   const [expandedRole, setExpandedRole] = useState<number | null>(null);
   const [lightboxShown, setLightboxShown] = useState(false);
+  // A second click or Escape mid-exit would restart the trail from where
+  // the first had got to; the first close wins.
+  const closingRef = useRef(false);
   const { prefersReducedMotion, isTouch } = useDeviceDetect();
   // The runway the page scrolls through on a touch screen (see
   // TOUCH_SCREENS_PER_ROLE).
@@ -543,6 +545,8 @@ export default function CareerGallery() {
   // lightbox unmount — it has to stay mounted for the animation to have a
   // subject. `lightboxShown` still drives the caption's fade.
   const closeLightbox = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     setLightboxShown(false);
     const img = lightboxImgRef.current;
     if (prefersReducedMotion || !img || expandedRole === null) {
@@ -554,6 +558,7 @@ export default function CareerGallery() {
 
   useEffect(() => {
     if (expandedRole === null) return;
+    closingRef.current = false;
     const raf = requestAnimationFrame(() => setLightboxShown(true));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeLightbox();
@@ -786,41 +791,19 @@ export default function CareerGallery() {
           <div
             className={`absolute inset-0 bg-[#1a070d]/85 backdrop-blur-md transition-opacity duration-300 ${lightboxShown ? "opacity-100" : "opacity-0"}`}
           />
-          {/* Mirrors the navbar toggle on the opposite side: same safe-area
-              offsets, same 14/16 square with the 10px radius and liquid-glass
-              treatment — so the ✕ and the hamburger read as one pair sitting on
-              the same line. Keep these in sync with <Navbar>'s toggle. */}
+          {/* Same place and size as the navbar toggle on the opposite side,
+              but just the ×: no glass box. It fades in and out on
+              lightboxShown, with the scrim and the caption — one transition
+              both ways, no entrance keyframe (a finished `both` keyframe pins
+              opacity, so the exit never ran and the ✕ blinked out at unmount).
+              See .lightbox-x in globals.css. */}
           <button
             type="button"
             onClick={closeLightbox}
             aria-label="Close"
-            /* Fades in and out with the scrim and the caption, on the same
-               flag, instead of vanishing.
-
-               It used to carry lg-drop, which is an ENTRANCE keyframe with
-               fill-mode `both`: once it finished it PINNED opacity at 1, and
-               no CSS opacity could move it afterwards. So the button sat at
-               full strength while the artwork flew back to the belt and then
-               blinked out with the unmount — the client saw a ✕ that did not
-               animate on the way out.
-
-               Swapping the animation for a transition on close does not work
-               either, and was tried: a transition will not interpolate from a
-               value an animation was holding, so it jumped straight to 0. So
-               there is no animation on this element at all now, and both
-               directions are the one transition — which is what the scrim and
-               the figure beside it already do.
-
-               The transition itself comes from lg-gulp, which names opacity
-               as well as transform; a Tailwind transition-opacity utility
-               written here would LOSE to it, because that rule uses the
-               shorthand and is unlayered. See the note on .lg-gulp. */
-            className={`liquid-glass lg-gulp absolute top-[calc(var(--safe-top)+1rem)] right-[calc(var(--safe-right)+0.75rem)] z-[2] flex h-14 w-14 items-center justify-center rounded-[10px] text-white/80 hover:text-white md:top-[calc(var(--safe-top)+1.5rem)] md:right-[calc(var(--safe-right)+1.25rem)] md:h-16 md:w-16 ${
-              lightboxShown ? "opacity-100" : "opacity-0"
-            }`}
+            className={`lightbox-x absolute top-[calc(var(--safe-top)+1rem)] right-[calc(var(--safe-right)+0.75rem)] z-[2] flex h-14 w-14 items-center justify-center md:top-[calc(var(--safe-top)+1.5rem)] md:right-[calc(var(--safe-right)+1.25rem)] md:h-16 md:w-16${lightboxShown ? "" : " is-out"}`}
           >
-            <ChromaticMetal />
-            <span className="text-2xl leading-none">×</span>
+            <span className="text-[1.75rem] leading-none" aria-hidden>×</span>
           </button>
           <figure
             onClick={(e) => e.stopPropagation()}

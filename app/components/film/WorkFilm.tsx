@@ -103,12 +103,15 @@ interface Props {
   rail?: "left" | "right";
   /** Where the work lives: the one way out of the film, to the thing itself. */
   href?: string;
+  /** The bar's picture: held, softened, in the plate until the first video
+   *  frame is there, so the view never opens on a black box. */
+  poster?: string;
   /** The enlarged view is closing: fade out ahead of its own exit. */
   leaving?: boolean;
   reducedMotion?: boolean;
 }
 
-export default function WorkFilm({ shots: allShots, views, sizes, listing, rail, href, leaving = false, reducedMotion = false }: Props) {
+export default function WorkFilm({ shots: allShots, views, sizes, listing, rail, href, poster, leaving = false, reducedMotion = false }: Props) {
   // How tall the plate is drawn here, in the screen's own pixels: measured
   // once, as the view opens (a size is not swapped mid-film on a resize).
   const plate = useRef<HTMLDivElement>(null);
@@ -136,6 +139,9 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
   const front = useRef<0 | 1>(0);
   const [index, setIndex] = useState(0);
   const [onA, setOnA] = useState(true);
+  // Whether the video on show has a frame up. Until it does, the poster
+  // covers the plate; it fades off as the video arrives.
+  const [ready, setReady] = useState(false);
 
   const play = useCallback(
     (i: number) => {
@@ -176,10 +182,19 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
     const second = b.current;
     if (!first || !second || !shots.length) return;
     first.src = shots[0].src;
-    second.src = shots[1 % shots.length].src;
-    second.load();
-    if (!reducedMotion) first.play().catch(() => {});
+    // The shot after waits until the first is playing: loaded together, the
+    // two shared the connection and the decoder, and the first frame came
+    // later for it (and the opening stuttered on a slower device).
+    const queueSecond = () => {
+      second.src = shots[1 % shots.length].src;
+      second.load();
+    };
+    first.addEventListener("playing", queueSecond, { once: true });
+    if (reducedMotion) first.addEventListener("loadeddata", queueSecond, { once: true });
+    else first.play().catch(() => {});
     return () => {
+      first.removeEventListener("playing", queueSecond);
+      first.removeEventListener("loadeddata", queueSecond);
       for (const v of [first, second]) {
         v.pause();
         v.removeAttribute("src");
@@ -191,6 +206,7 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
   // The current tick fills with the shot's own time. One style write a frame,
   // and only while a shot is actually playing.
   useEffect(() => {
+    if (!hasFilm) return;
     let raf = 0;
     const tick = () => {
       const v = front.current ? b.current : a.current;
@@ -200,7 +216,7 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [hasFilm]);
 
   // A size tile swaps the film for that size's scroll; Film brings it back.
   // The film's two elements are only paused, so it carries on where it was.
@@ -238,6 +254,36 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
   useEffect(() => {
     live.current = { index, leaving, mode };
   }, [index, leaving, mode]);
+  // The video on show has started: drop the poster.
+  const shown = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const v = e.currentTarget;
+      const onShow = live.current.mode === "film" ? (front.current ? b.current : a.current) : view.current;
+      if (v !== onShow) return;
+      setReady(true);
+    },
+    [],
+  );
+  const pick = (m: Mode) => {
+    if (m === mode) return;
+    // Back to a film that already holds its frame: no poster in between.
+    const shot = front.current ? b.current : a.current;
+    setReady(m === "film" && !!shot && shot.readyState >= 2);
+    setMode(m);
+  };
+  // The page's water (FluidCursor) is drawn on the video on show: the trail
+  // that ran over the Selected Work bars, moved here (client, 10 Dec). The
+  // film fills the plate; a size's scroll is its own (narrower) box. Not
+  // before the video has a frame, and handed back as the view closes.
+  useEffect(() => {
+    if (!ready || leaving || reducedMotion) return;
+    const el = mode === "film" ? plate.current : view.current;
+    if (!el) return;
+    window.dispatchEvent(new CustomEvent("app:water-stage", { detail: { el } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("app:water-stage", { detail: { el: null } }));
+    };
+  }, [ready, leaving, reducedMotion, mode]);
   const ended = useCallback(
     (which: 0 | 1) => {
       if (which === front.current && !live.current.leaving && live.current.mode === "film") play(live.current.index + 1);
@@ -248,15 +294,26 @@ export default function WorkFilm({ shots: allShots, views, sizes, listing, rail,
   return (
     <div className={`wfilm${leaving ? " is-leaving" : ""}${views ? " wfilm--bento" : ""}${hasFilm ? "" : " wfilm--nofilm"}${rail ? ` wfilm--rail wfilm--rail-${rail}` : ""}`} data-mode={mode} onClick={(e) => e.stopPropagation()}>
       <div className="wfilm__stage">
-        <div className="wfilm__plate" ref={plate}>
-          {hasFilm && <video ref={a} className={`wfilm__shot${onA ? " is-on" : ""}`} muted playsInline preload="auto" onEnded={() => ended(0)} aria-hidden />}
-          {hasFilm && <video ref={b} className={`wfilm__shot${onA ? "" : " is-on"}`} muted playsInline preload="auto" onEnded={() => ended(1)} aria-hidden />}
-          {views && <video ref={view} className="wfilm__view" muted playsInline loop preload="none" aria-hidden />}
+        {/* data-fluid-noclick: the page's click splash stays off the video;
+            its water is the trail that follows the pointer (client, 10 Dec). */}
+        <div className={`wfilm__plate${ready ? " is-ready" : ""}`} ref={plate} data-fluid-noclick>
+          {/* No crossOrigin on these, on purpose: a CORS-mode video plays
+              through a slower path in Chrome for as long as it is on screen
+              (measured: the opening fell from 60 fps to ~45). */}
+          {hasFilm && <video ref={a} className={`wfilm__shot${onA ? " is-on" : ""}`} muted playsInline preload="auto" onEnded={() => ended(0)} onPlaying={shown} onLoadedData={reducedMotion ? shown : undefined} aria-hidden />}
+          {hasFilm && <video ref={b} className={`wfilm__shot${onA ? "" : " is-on"}`} muted playsInline preload="auto" onEnded={() => ended(1)} onPlaying={shown} onLoadedData={reducedMotion ? shown : undefined} aria-hidden />}
+          {views && <video ref={view} className="wfilm__view" muted playsInline loop preload="none" onPlaying={shown} onLoadedData={reducedMotion ? shown : undefined} aria-hidden />}
+          {/* The bar's picture, softened, until the video is up (crossOrigin
+              matches the bar's own <img>, so this reuses its decoded copy). */}
+          {poster && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="wfilm__poster" src={poster} alt="" crossOrigin="anonymous" decoding="async" aria-hidden />
+          )}
         </div>
         {views && (
           <div className="wfilm__row">
             {MODES.filter((m) => hasFilm || m.id !== "film").map((m) => (
-              <button key={m.id} type="button" className="wfilm__pick" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+              <button key={m.id} type="button" className="wfilm__pick" aria-pressed={mode === m.id} onClick={() => pick(m.id)}>
                 <svg viewBox="0 0 48 48" aria-hidden>
                   {m.icon}
                 </svg>

@@ -22,7 +22,6 @@ import { useDeviceDetect } from "@/app/animations/hooks/useDeviceDetect";
 import { sceneDprCap } from "@/app/lib/device";
 import { tuneRendererForProduction } from "@/app/lib/threeRenderer";
 import { useSplashHover } from "./useSplashHover";
-import ChromaticMetal from "./ChromaticMetal";
 import { useImageTrail, TRAIL_HIDDEN_CLIP } from "@/app/animations/useImageTrail";
 import type { TrailRect } from "@/app/animations/repeatingImageTransition";
 import { SEASONS_IMAGES as IMAGES } from "./seasonsImages";
@@ -1407,6 +1406,9 @@ export default function SeasonsGlobe() {
   const [visible, setVisible] = useState(false); // section near viewport → run
   const [expanded, setExpanded] = useState<number | null>(null); // texIndex
   const [lightboxShown, setLightboxShown] = useState(false);
+  // A second click or Escape mid-exit would restart the trail from where
+  // the first had got to; the first close wins.
+  const closingRef = useRef(false);
 
   // ── Drag through the field ────────────────────────────────────────────────
   // Pointer only. The reference drives its field from the wheel as well, but
@@ -1563,6 +1565,8 @@ export default function SeasonsGlobe() {
   // grid tile that was clicked. Unmount happens on completion — the image must
   // still be mounted for there to be anything to animate.
   const closeImage = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     setLightboxShown(false);
     const img = lightboxImgRef.current;
     if (prefersReducedMotion || !img || expanded === null) {
@@ -1604,6 +1608,7 @@ export default function SeasonsGlobe() {
 
   useEffect(() => {
     if (expanded === null) return;
+    closingRef.current = false;
     const raf = requestAnimationFrame(() => setLightboxShown(true));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeImage();
@@ -1798,19 +1803,16 @@ export default function SeasonsGlobe() {
           <div
             className={`absolute inset-0 bg-[#1a070d]/85 backdrop-blur-md transition-opacity duration-300 ${lightboxShown ? "opacity-100" : "opacity-0"}`}
           />
-          {/* Mirrors the navbar toggle on the opposite side: same safe-area
-              offsets, same 14/16 square with the 10px radius and liquid-glass
-              treatment — so the ✕ and the hamburger read as one pair sitting
-              on the same line. Keep in sync with <Navbar>'s toggle and the
-              matching button in CareerGallery. */}
+          {/* Same place and size as the navbar toggle on the opposite side,
+              but just the ×: no glass box (see .lightbox-x in globals.css).
+              Fades in and out on lightboxShown with the scrim and caption. */}
           <button
             type="button"
             onClick={closeImage}
             aria-label="Close"
-            className="liquid-glass lg-drop lg-gulp absolute top-[calc(var(--safe-top)+1rem)] right-[calc(var(--safe-right)+0.75rem)] z-[2] flex h-14 w-14 items-center justify-center rounded-[10px] text-white/80 hover:text-white md:top-[calc(var(--safe-top)+1.5rem)] md:right-[calc(var(--safe-right)+1.25rem)] md:h-16 md:w-16"
+            className={`lightbox-x absolute top-[calc(var(--safe-top)+1rem)] right-[calc(var(--safe-right)+0.75rem)] z-[2] flex h-14 w-14 items-center justify-center md:top-[calc(var(--safe-top)+1.5rem)] md:right-[calc(var(--safe-right)+1.25rem)] md:h-16 md:w-16${lightboxShown ? "" : " is-out"}`}
           >
-            <ChromaticMetal />
-            <span className="text-2xl leading-none">×</span>
+            <span className="text-[1.75rem] leading-none" aria-hidden>×</span>
           </button>
           <figure
             onClick={(e) => e.stopPropagation()}

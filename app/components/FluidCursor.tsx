@@ -97,6 +97,9 @@ const MAX_SIM_TEXELS = 420_000;
 const MAX_DISPLAY_PIXELS = 2_400_000;
 /** Under navbar (100) and the custom cursor, over page content. */
 const Z_INDEX = 95;
+/** Over the enlarged work view (.wrail__lightbox, 130), while a video in it is
+ *  the water's stage (see `app:water-stage`). */
+const STAGE_Z_INDEX = 131;
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -637,6 +640,30 @@ function mount(THREE: Three): (() => void) | null {
     return c.contains("fluid-quiet") || c.contains("menu-open");
   };
 
+  // ── A stage: one element the water is drawn ON, above everything ──
+  // The open work's video (WorkFilm) sends `app:water-stage` with itself, and
+  // null when it goes. While there is one, this layer sits over the enlarged
+  // view and is clipped to that element's box, so the trail that used to run
+  // over the Selected Work bars runs on the video instead: the same water,
+  // only seen there (client, 10 Dec). Re-measured on every move, as the box
+  // changes with Film / Desktop / Tablet / Phone.
+  let stage: HTMLElement | null = null;
+  const placeStage = () => {
+    if (stage && !stage.isConnected) stage = null;
+    if (!stage) {
+      canvas.style.zIndex = String(Z_INDEX);
+      canvas.style.clipPath = "";
+      return;
+    }
+    const r = stage.getBoundingClientRect();
+    canvas.style.zIndex = String(STAGE_Z_INDEX);
+    canvas.style.clipPath = `inset(${r.top}px ${window.innerWidth - r.right}px ${window.innerHeight - r.bottom}px ${r.left}px)`;
+  };
+  const onStage = (e: Event) => {
+    stage = (e as CustomEvent<{ el: HTMLElement | null }>).detail?.el ?? null;
+    placeStage();
+  };
+
   const onMove = (e: PointerEvent) => {
     // A finger leaves no wake: it covers exactly the water it would stir,
     // and following it ran the whole simulation through every scroll on a
@@ -648,10 +675,13 @@ function mount(THREE: Three): (() => void) | null {
     // let go of. It also means the exit is clean: the next move outside takes
     // the `!active` branch below and teleports, so no ripple is dragged out
     // across the section on the way from the hero to whatever is under it.
-    if (quiet()) {
+    // `data-fluid-still`: pictures that carry no trail (the Selected Work
+    // bars, client 10 Dec). A click on them still drops its splash (onDown).
+    if (quiet() || (e.target as Element | null)?.closest?.("[data-fluid-still]")) {
       pointer.active = false;
       return;
     }
+    if (stage) placeStage();
     pointer.x = e.clientX;
     pointer.y = window.innerHeight - e.clientY;
     if (!pointer.active) {
@@ -695,7 +725,9 @@ function mount(THREE: Three): (() => void) | null {
     // the displacement in would be the worse half to keep: it bends the real
     // pixels under the cursor, which over the hero means bending the mask's
     // own edge.
-    if (quiet()) return;
+    // `data-fluid-noclick`: the work videos take this layer's trail on hover
+    // (the stage, above) and want no click splash (client, 10 Dec).
+    if (quiet() || (e.target as Element | null)?.closest?.("[data-fluid-noclick]")) return;
     pointer.x = e.clientX;
     pointer.y = window.innerHeight - e.clientY;
     if (e.pointerType === "touch") {
@@ -736,7 +768,7 @@ function mount(THREE: Three): (() => void) | null {
       Math.abs(e.clientY - p.y) > TAP_SLOP_PX
     )
       return;
-    if (quiet()) return;
+    if (quiet() || (e.target as Element | null)?.closest?.("[data-fluid-noclick]")) return;
     splashAt(e.clientX, e.clientY);
   };
   // A lifted finger leaves no pointer to trail; a mouse is still there.
@@ -766,6 +798,7 @@ function mount(THREE: Three): (() => void) | null {
   };
   let resizeTimer = 0;
   const onResize = () => {
+    placeStage();
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(resize, 120);
   };
@@ -807,6 +840,7 @@ function mount(THREE: Three): (() => void) | null {
   window.addEventListener("app:splash", onSplash);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("resize", onResize);
+  window.addEventListener("app:water-stage", onStage);
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
 
@@ -826,6 +860,7 @@ function mount(THREE: Three): (() => void) | null {
     window.removeEventListener("app:splash", onSplash);
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("app:water-stage", onStage);
     canvas.removeEventListener("webglcontextlost", onContextLost);
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     readRT.dispose();

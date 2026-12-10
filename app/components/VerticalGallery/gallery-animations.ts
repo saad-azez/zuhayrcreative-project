@@ -213,6 +213,11 @@ export function animateOpen({
   );
   const allTextLines = [...textLeftLines, ...textRightLines];
 
+  // The ✕ fades in with the view and out the moment it closes. CSS alone
+  // hides it with display:none on .is-active, so it used to pop in and blink
+  // out at the END of the close, after the picture had already flown home.
+  const closeBtn = sectionContent.querySelector<HTMLElement>(".content_close");
+
   // ── Timeline ──
   const tl = gsap.timeline({
     defaults: { duration: DURATION, ease: EASE },
@@ -230,6 +235,15 @@ export function animateOpen({
       onComplete();
     },
   });
+
+  if (closeBtn) {
+    tl.fromTo(
+      closeBtn,
+      { opacity: 0, scale: 0.85 },
+      { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" },
+      0.15,
+    );
+  }
 
   tl.addLabel("start", 0)
     .addLabel("texts", 0.5)
@@ -406,8 +420,11 @@ export function animateClose({
   if (flyingWrapper) flyingWrapper.style.overflow = "visible";
   if (rowsLayer) rowsLayer.style.zIndex = "60";
 
+  const closeBtn = sectionContent.querySelector<HTMLElement>(".content_close");
+
   const tl = gsap.timeline({
     onComplete: () => {
+      if (closeBtn) gsap.set(closeBtn, { clearProps: "opacity,transform" });
       if (flyingWrapper) flyingWrapper.style.overflow = "";
       if (rowsLayer) rowsLayer.style.zIndex = "";
 
@@ -438,6 +455,15 @@ export function animateClose({
       onComplete();
     },
   });
+
+  // The ✕ goes first, before anything else moves.
+  if (closeBtn) {
+    tl.to(
+      closeBtn,
+      { opacity: 0, scale: 0.85, duration: 0.2, ease: "power1.out", overwrite: true },
+      0,
+    );
+  }
 
   // ── 1. Flip image back to grid (position 0, starts immediately) ──
   tl.add(() => {

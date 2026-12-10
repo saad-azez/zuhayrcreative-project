@@ -87,6 +87,9 @@ export default function FolderSubDial({ open, from, home, onLeaving, onBack, onC
   const [shown, setShown] = useState(false);
   const [folder, setFolder] = useState<number | null>(null);
   const [zoom, setZoom] = useState<{ stamp: Stamp; from: DOMRect } | null>(null);
+  // The open zoom's animated close, so Escape shrinks it back to its stamp
+  // like the ✕ does instead of cutting it off.
+  const zoomClose = useRef<(() => void) | null>(null);
   const leaving = useRef<SubDialExit | null>(null);
   // For the things in a folder that are a way to a page (the notebook).
   // The site's own router, not Next's: a link goes through the block
@@ -230,7 +233,7 @@ export default function FolderSubDial({ open, from, home, onLeaving, onBack, onC
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (zoom) setZoom(null);
+      if (zoom) (zoomClose.current ?? (() => setZoom(null)))();
       else if (folder !== null) setFolder(null);
       else leaveRef.current("close");
     };
@@ -385,7 +388,14 @@ export default function FolderSubDial({ open, from, home, onLeaving, onBack, onC
         </button>
       </div>
 
-      {zoom && <StampZoom stamp={zoom.stamp} from={zoom.from} onClose={() => setZoom(null)} />}
+      {zoom && (
+        <StampZoom
+          stamp={zoom.stamp}
+          from={zoom.from}
+          closeRef={zoomClose}
+          onClose={() => setZoom(null)}
+        />
+      )}
     </>
   );
 }
@@ -396,9 +406,55 @@ export default function FolderSubDial({ open, from, home, onLeaving, onBack, onC
  * work gallery's orbit (OrbitingGallery). Closes on the ×, the backdrop or
  * Escape (handled by the dial).
  */
-function StampZoom({ stamp, from, onClose }: { stamp: Stamp; from: DOMRect; onClose: () => void }) {
+function StampZoom({
+  stamp,
+  from,
+  closeRef,
+  onClose,
+}: {
+  stamp: Stamp;
+  from: DOMRect;
+  closeRef: React.RefObject<(() => void) | null>;
+  onClose: () => void;
+}) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
+  const closing = useRef(false);
+
+  // The way out mirrors the way in: the card shrinks back onto the stamp it
+  // came from while the view fades (.fsd-zoom's 0.3s), and only then does it
+  // unmount. It used to unmount on the spot — no exit at all. A second
+  // click or Escape while it is leaving does nothing.
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    setShown(false);
+    const card = cardRef.current;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const to = card?.getBoundingClientRect();
+    if (!card || reduce || !to?.width) {
+      window.setTimeout(onClose, reduce ? 0 : 300);
+      return;
+    }
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const s = from.width / to.width;
+    card
+      .animate(
+        [
+          { transform: "translate(0, 0) scale(1)" },
+          { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+        ],
+        { duration: 320, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" },
+      )
+      .finished.then(onClose, onClose);
+  };
+  useEffect(() => {
+    closeRef.current = close;
+    return () => {
+      closeRef.current = null;
+    };
+  });
   // The wave every enlarged image on the site has, by mouse or by touch. It
   // ripples an <img>, so the art is one here rather than a background.
   useSplashHover(cardRef, true, true);
@@ -444,15 +500,18 @@ function StampZoom({ stamp, from, onClose }: { stamp: Stamp; from: DOMRect; onCl
       aria-modal="true"
       aria-label={`${stamp.label} stamp`}
       data-lenis-prevent
-      onClick={onClose}
+      onClick={close}
     >
       <button
         type="button"
-        className="fsd-zoom-close liquid-glass lg-drop lg-gulp"
+        className="fsd-zoom-close"
         aria-label="Close"
-        onClick={onClose}
+        onClick={(e) => {
+          e.stopPropagation();
+          close();
+        }}
       >
-        ✕
+        <span aria-hidden>×</span>
       </button>
       <div
         ref={cardRef}

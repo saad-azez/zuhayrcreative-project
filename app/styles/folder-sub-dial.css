@@ -431,9 +431,9 @@
   mask-composite: add;
 }
 
-/* The same x as the site's other enlarged views (the work section's and the
-   gallery's): the navbar toggle's place, size and 10px corners, not a circle
-   (client, 5 Oct). */
+/* The same plain x as the site's other enlarged views: the navbar toggle's
+   place and size, just the glyph — no glass box (client, 10 Dec). It fades
+   with the view (.fsd-zoom's opacity), in and out. */
 .fsd-zoom-close {
   position: absolute;
   z-index: 3;
@@ -444,10 +444,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  color: #fff;
-  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.75rem;
+  line-height: 1;
   cursor: pointer;
+  transition: color 0.2s ease, scale 0.2s ease;
+}
+.fsd-zoom-close:hover {
+  color: #fff;
+}
+.fsd-zoom-close:active {
+  scale: 0.92;
 }
 @media (min-width: 768px) {
   .fsd-zoom-close {
