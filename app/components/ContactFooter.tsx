@@ -552,10 +552,11 @@ export default function ContactFooter() {
                 </a>
                 )}
                 <span className="text-xs sm:text-sm text-foreground-subtle">
-                  {/* The company number lives in /terms 1.1 (the payment
-                      provider's rule is met there); Zuhayr had it taken out
-                      of the footer, 8 Dec 2026. */}
-                  A trading name of {COMPANY.legalName}, incorporated in {COMPANY.incorporatedIn}.
+                  {/* The company number is back beside the entity for the
+                      payment provider's review (Zuhayr, 14 Dec 2026; it was
+                      taken out on 8 Dec). Also in /terms 1.1. */}
+                  A trading name of {COMPANY.legalName}, incorporated in {COMPANY.incorporatedIn} · Company no.{" "}
+                  {COMPANY.registrationNumber}.
                 </span>
               </div>
             </div>
@@ -573,6 +574,11 @@ export default function ContactFooter() {
             {/* The legal links (a payment provider reads the site for them:
                 Configuration Kits LEG-31). Same quiet dress as the copyright
                 under them. The support lines sit under the email above. */}
+            {/* Where payment happens, beside the Portal's terms and refund links
+                (Zuhayr, 14 Dec 2026, for the payment provider's review). */}
+            <p className="text-xs sm:text-sm text-foreground-subtle text-center">
+              Engagements are invoiced and settled through our private client portal.
+            </p>
             <nav
               aria-label="Legal"
               className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase"
@@ -583,6 +589,13 @@ export default function ContactFooter() {
               <Link href="/terms" className="hover:text-title-red transition-colors">
                 Terms
               </Link>
+              {/* The client Portal's own pages: engagements are bought and paid
+                  for there, never on this site (Zuhayr, 14 Dec 2026). */}
+              {COMPANY.portalLegal.map((l) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener" className="hover:text-title-red transition-colors">
+                  {l.label}
+                </a>
+              ))}
             </nav>
             <span className="text-xs sm:text-sm text-foreground-subtle tracking-[0.08em] sm:tracking-[0.18em] uppercase">
               &copy; Zuhayr Creative. All rights reserved.

@@ -38,9 +38,19 @@ export default function AboutPage() {
 
   return (
     <main id="main"
-      className="relative w-full overflow-x-hidden px-6 pb-24 pt-28 text-white md:px-12 md:pt-32"
-      style={{ background: "radial-gradient(125% 125% at 50% 0%, #2a0a12 0%, #0a0a0a 60%)" }}
+      className="relative isolate w-full overflow-x-hidden px-6 pb-40 pt-28 text-white md:px-12 md:pt-32"
     >
+      {/* The page's ground, as on the legal pages: only its foot fades out (9rem),
+          so it blends into the footer with no seam (Zuhayr, 14 Dec: "blend"). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background: "radial-gradient(125% 125% at 50% 0%, #2a0a12 0%, #0a0a0a 60%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 9rem), transparent)",
+          maskImage: "linear-gradient(to bottom, #000 calc(100% - 9rem), transparent)",
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
@@ -58,7 +68,7 @@ export default function AboutPage() {
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85 sm:text-xl">{COMPANY.summary}</p>
           <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm uppercase tracking-[0.18em] text-white/60">
             <li>{COMPANY.city}</li>
-            <li>{COMPANY.projects} projects</li>
+            <li>{SERVICES.length} practices</li>
             <li>{COMPANY.continents} continents</li>
             <li>Accepting new projects</li>
           </ul>
@@ -140,12 +150,22 @@ export default function AboutPage() {
             </a>
             .
           </p>
+          {/* A text link in the footer email link's dress (resting hairline,
+              brand-red rule wiping across on hover), not a pill: the site has
+              no pill buttons (Zuhayr, 14 Dec 2026). */}
           <Link
             href="/contact"
-            className="group mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm uppercase tracking-[0.18em] text-white transition-colors hover:border-[#C4010D] hover:bg-[#C4010D]/15"
+            className="group/cta mt-8 inline-flex w-fit items-center gap-2 text-sm uppercase tracking-[0.18em] text-white transition-colors duration-300 hover:text-title-red"
           >
-            Start a project
-            <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">
+            <span className="relative">
+              Start a project
+              <span aria-hidden className="pointer-events-none absolute -bottom-1 left-0 h-px w-full bg-white/20" />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -bottom-1 left-0 h-px w-full origin-left scale-x-0 bg-title-red transition-transform duration-500 ease-out group-hover/cta:scale-x-100"
+              />
+            </span>
+            <span aria-hidden className="transition-transform duration-300 ease-out group-hover/cta:translate-x-1">
               &rarr;
             </span>
           </Link>

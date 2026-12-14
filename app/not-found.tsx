@@ -11,12 +11,19 @@ export const metadata = {
 export default function NotFound() {
   return (
     <main id="main"
-      className="relative flex min-h-svh w-full flex-col items-center justify-center gap-6 overflow-hidden px-6 text-center"
-      style={{
-        background:
-          "radial-gradient(125% 125% at 50% 0%, #2a0a12 0%, #0a0a0a 60%)",
-      }}
+      className="relative isolate flex min-h-svh w-full flex-col items-center justify-center gap-6 overflow-hidden px-6 text-center"
     >
+      {/* The page's ground, as on the legal pages: only its foot fades out (9rem),
+          so it blends into the footer with no seam (Zuhayr, 14 Dec: "blend"). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background: "radial-gradient(125% 125% at 50% 0%, #2a0a12 0%, #0a0a0a 60%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 9rem), transparent)",
+          maskImage: "linear-gradient(to bottom, #000 calc(100% - 9rem), transparent)",
+        }}
+      />
       <span
         aria-hidden
         className="font-display uppercase leading-[1.25] text-[clamp(6rem,26vw,18rem)]"
