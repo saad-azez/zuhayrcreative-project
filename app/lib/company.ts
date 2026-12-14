@@ -49,6 +49,11 @@ export const COMPANY = {
   incorporatedIn: "Hong Kong",
   // Certificate of Incorporation, Companies Registry, issued 20 November 2026.
   registrationNumber: "81677369",
+  /** The client Portal's terms and refund policy, linked from the footer's legal row. */
+  portalLegal: [
+    { label: "Terms of Service", href: "https://portal.zuhayrcreative.org/terms" },
+    { label: "Refunds and Cancellation", href: "https://portal.zuhayrcreative.org/refunds" },
+  ],
   /** One plain sentence: what an answer engine should say the company is. */
   summary:
     "Zuhayr Creative is a design-led creative agency based in Hong Kong, working across brand design, experience design, communication design, content production and AI integration.",
