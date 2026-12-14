@@ -18,6 +18,7 @@ import {
 } from "@/app/lib/useHeroVariant";
 import { useDeviceDetect } from "@/app/animations/hooks/useDeviceDetect";
 import "@/app/styles/hero-banner.css";
+import HeroCtaFx, { useCtaFx } from "../HeroCtaFx";
 
 gsap.registerPlugin(useGSAP, SplitText);
 
@@ -139,6 +140,8 @@ export default function HeroBanner({
   // the call to action says (lib/heroVariant.ts, lib/useHeroVariant.ts).
   const variant = useHeroVariant();
   const talk = talkLabel(variant);
+  // The CTA's halo, drops and hover grow (HeroCtaFx); ?cta=off leaves them out.
+  const ctaFx = useCtaFx();
   const talkKey = variant === "scene" ? "talkScene" : "talkUs";
 
   const displayWords = [...HEADLINE_WORDS, HEADLINE_WORDS[0]];
@@ -942,6 +945,7 @@ export default function HeroBanner({
           data-corner-dock-avoid
           className="group absolute right-[clamp(1.25rem,5vw,8rem)] bottom-[clamp(2rem,5vh,4rem)] opacity-0 translate-y-6 inline-flex items-center gap-2.5 pointer-events-auto font-medium text-[clamp(0.7rem,1.1vw,0.9rem)] uppercase tracking-[0.22em] text-white"
         >
+          {ctaFx && <HeroCtaFx label={talk} />}
           <span className="relative inline-block pb-1">
             {/* Accepting new projects badge — revealed on hover of the CTA,
                 bouncing in above the link on a liquid-glass pill. It hangs
@@ -969,6 +973,7 @@ export default function HeroBanner({
             <span className="relative inline-block align-bottom">
               <span
                 data-lens-base
+                data-cta-label
                 className="relative block h-[1.1em] overflow-hidden leading-[1.1em]"
               >
                 <span className="block leading-[1.1em] transition-transform duration-[400ms] ease-out group-hover:-translate-y-full">
@@ -1002,6 +1007,7 @@ export default function HeroBanner({
                 against the red hero background. */}
             <span
               aria-hidden
+              data-cta-line
               className="absolute left-0 bottom-0 h-px w-full origin-left scale-x-0 bg-white transition-transform duration-300 ease-out group-hover:scale-x-100"
             />
           </span>
