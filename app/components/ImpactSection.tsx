@@ -18,9 +18,11 @@ interface StatItem {
 
 const stats: StatItem[] = [
   {
-    target: 250,
-    suffix: "+",
-    label: "Projects Completed",
+    // Was "250+ Projects Completed": not true of the newly incorporated
+    // company, so it shows the five practices instead (Zuhayr, 14 Dec 2026).
+    target: 5,
+    suffix: "",
+    label: "Practices",
   },
   {
     target: 24,
@@ -30,7 +32,8 @@ const stats: StatItem[] = [
   {
     target: 4,
     suffix: "",
-    label: "Continents Operational In",
+    // "We serve": an offer the studio stands behind today, not a record (Zuhayr, 14 Dec 2026).
+    label: "Continents We Serve",
   },
 ];
 
